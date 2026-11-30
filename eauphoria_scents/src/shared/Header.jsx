@@ -1,4 +1,5 @@
-import { ShoppingBag, UserRound } from "lucide-react";
+import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
 
 const navLinks = [
@@ -10,12 +11,26 @@ const navLinks = [
 
 function Header() {
   const { pathname, hash } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const onShopPage = pathname.startsWith("/shop");
   const foreground = "text-[#25352a]";
+  const linkIsActive = (link) => {
+    const [linkPath, linkHash = ""] = link.href.split("#");
+    const pathMatches = linkPath === "/shop"
+      ? pathname.startsWith("/shop")
+      : pathname === linkPath;
+    return pathMatches && hash === (linkHash ? `#${linkHash}` : "");
+  };
+  const linkClass = (link) =>
+    `relative block font-sans transition-colors duration-200 ${
+      linkIsActive(link)
+        ? "font-semibold text-bg"
+        : "text-[#25352a]/75 hover:text-bg"
+    }`;
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 px-4 py-4 sm:px-8 sm:py-5 lg:px-12`}
+      className={`fixed inset-x-0 top-0 z-50 px-4 py-3.5 backdrop-blur-md sm:px-8 sm:py-5 lg:px-12 ${onShopPage ? "bg-[#f7f7f1]/95" : "bg-[#faf8f4]/90"}`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
         <Link to="/" aria-label="Eauphoria home" className="shrink-0">
@@ -24,21 +39,16 @@ function Header() {
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="min-w-0">
-          <ul className="flex items-center gap-3 overflow-x-auto sm:gap-5 lg:gap-8">
+        <nav aria-label="Main navigation" className="hidden min-w-0 md:block">
+          <ul className="flex items-center gap-5 lg:gap-8">
             {navLinks.map((link) => {
-              const [linkPath, linkHash = ""] = link.href.split("#");
-              const isActive =
-                pathname === linkPath &&
-                hash === (linkHash ? `#${linkHash}` : "");
+              const isActive = linkIsActive(link);
               return (
                 <li key={link.name} className="shrink-0">
                   <Link
                     to={link.href}
                     aria-current={isActive ? "page" : undefined}
-                    className={`relative block py-2 font-sans text-[10px] transition-all duration-250 ease-in md:text-sm ${
-                      isActive ? foreground : "text-black/70 hover:text-bg"
-                    } ${isActive ? "text-bg after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-bg" : ""}`}
+                    className={`${linkClass(link)} py-2 text-sm ${isActive ? "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-bg" : ""}`}
                   >
                     {link.name}
                   </Link>
@@ -48,7 +58,18 @@ function Header() {
           </ul>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1 rounded-full border border-black/30 px-2 py-1">
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="grid size-10 place-items-center rounded-full border border-black/20 text-[#25352a] transition hover:bg-[#50c878]/10 md:hidden"
+          >
+            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+          <div className="flex items-center gap-1 rounded-full border border-black/30 px-2 py-1">
           <Link
             to="/cart"
             aria-label="Shopping bag"
@@ -63,8 +84,40 @@ function Header() {
           >
             <UserRound className="size-4 sm:size-[18px]" />
           </Link>
+          </div>
         </div>
       </div>
+
+      <nav
+        id="mobile-navigation"
+        aria-label="Mobile navigation"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+        className={`absolute inset-x-3 top-[calc(100%-0.35rem)] rounded-2xl border border-[#dce5d8] bg-[#fafaf6]/[0.98] p-2 shadow-[0_20px_50px_-20px_rgba(38,56,43,0.35)] backdrop-blur-xl transition duration-200 ease-out md:hidden ${
+          menuOpen
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none -translate-y-2 opacity-0"
+        }`}
+      >
+        <ul className="space-y-1">
+          {navLinks.map((link) => {
+            const isActive = linkIsActive(link);
+            return (
+              <li key={link.name}>
+                <Link
+                  to={link.href}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={`${linkClass(link)} rounded-xl px-4 py-3 text-sm ${isActive ? "bg-[#e8f0e7]" : "hover:bg-[#f0f3ed]"}`}
+                >
+                  {link.name}
+                  {isActive && <span className="absolute inset-y-3 left-1 w-0.5 rounded-full bg-[#50c878]" />}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </header>
   );
 }
