@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Helvetica, "Helvetica Neue", Arial, sans-serif;
+  --font-heading: "Poppins", sans-serif;
+  --font-script: "Pinyon Script", cursive;
+  --color-bg: #50c878;
+}
+
+h1,
+h2,
+h3,
+h4,
+ul,
+li {
+  font-family: "Poppins", sans-serif;
+  font-weight: 600;
+}
+
+p,
+a {
+  font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+}
+
+.collection-entrance {
+  --entrance-progress: 0;
+}
+
+.collection-entrance-cap {
+  clip-path: ellipse(75% calc((1 - var(--entrance-progress)) * 100%) at 50% 0%);
+  will-change: clip-path;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-entrance-cap {
+    clip-path: none;
+  }
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.shop-ambient {
+  background-image:
+    radial-gradient(ellipse at 18% 22%, rgb(80 200 120 / 16%), transparent 42%),
+    radial-gradient(ellipse at 82% 34%, rgb(200 176 122 / 15%), transparent 38%),
+    radial-gradient(ellipse at 52% 82%, rgb(113 149 107 / 12%), transparent 46%),
+    linear-gradient(125deg, #f7f7f1 4%, #edf3e9 38%, #f7f2e8 68%, #f7f7f1 100%);
+  background-size: 145% 145%;
+  animation: shop-light-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes shop-light-drift {
+  from {
+    background-position: 0% 20%;
+  }
+
+  to {
+    background-position: 100% 80%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+
+  .shop-ambient {
+    animation: none;
+  }
+}

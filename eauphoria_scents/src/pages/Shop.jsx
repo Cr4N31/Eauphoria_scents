@@ -1,0 +1,76 @@
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import ProductGrid from "../components/shop/ProductGrid";
+import { ShopFilters } from "../components/shop/ShopFilters";
+import { shop, shopCategories, shopStatuses } from "../data/shop";
+
+function Shop() {
+  const [searchParams] = useSearchParams();
+  const initialCategory = searchParams.get("category");
+  const categoryFromUrl = shopCategories.find(
+    (category) =>
+      category.toLowerCase().replaceAll(" ", "-") === initialCategory,
+  );
+  const [selectedStatus, setSelectedStatus] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState(
+    categoryFromUrl || "All products",
+  );
+
+  const products = useMemo(
+    () =>
+      shop.filter((product) => {
+        const matchesStatus =
+          selectedStatus === "All" || product.status.includes(selectedStatus);
+        const matchesCategory =
+          selectedCategory === "All products" ||
+          product.category === selectedCategory;
+        return matchesStatus && matchesCategory;
+      }),
+    [selectedCategory, selectedStatus],
+  );
+
+  return (
+    <main className="shop-page relative isolate min-h-screen overflow-hidden bg-[#f7f7f1] px-4 pb-16 pt-32 sm:px-8 sm:pt-36">
+      <div
+        aria-hidden="true"
+        className="shop-ambient pointer-events-none absolute inset-[-20%] -z-10"
+      />
+      <div className="relative mx-auto max-w-6xl">
+        <header className="mx-auto mb-8 max-w-5xl text-center sm:mb-10">
+          <span className="font-sans text-[10px] uppercase tracking-[0.32em] text-[#64834f]">
+            Eauphoria Scents
+          </span>
+          <h1 className="mt-2 font-serif text-3xl text-[#26382b] sm:text-4xl">
+            Find your next signature scent
+          </h1>
+          <p className="mx-auto mt-2 max-w-lg font-sans text-xs leading-relaxed text-neutral-600 sm:text-sm">
+            Explore fragrances for yourself and for the spaces you love.
+          </p>
+        </header>
+
+        <div className="mb-8 sm:mb-10">
+          <ShopFilters
+            statuses={shopStatuses}
+            categories={shopCategories}
+            selectedStatus={selectedStatus}
+            selectedCategory={selectedCategory}
+            onStatusChange={setSelectedStatus}
+            onCategoryChange={setSelectedCategory}
+          />
+        </div>
+
+        <div className="mb-4 flex items-center justify-between text-neutral-500">
+          <p className="font-sans text-xs sm:text-sm">
+            {selectedCategory === "All products"
+              ? "All scents"
+              : selectedCategory}
+          </p>
+          <p className="font-sans text-xs">{products.length} items</p>
+        </div>
+        <ProductGrid products={products} />
+      </div>
+    </main>
+  );
+}
+
+export default Shop;
