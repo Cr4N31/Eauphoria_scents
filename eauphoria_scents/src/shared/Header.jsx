@@ -16,9 +16,10 @@ function Header() {
   const foreground = "text-[#25352a]";
   const linkIsActive = (link) => {
     const [linkPath, linkHash = ""] = link.href.split("#");
-    const pathMatches = linkPath === "/shop"
-      ? pathname.startsWith("/shop")
-      : pathname === linkPath;
+    const pathMatches =
+      linkPath === "/shop"
+        ? pathname.startsWith("/shop")
+        : pathname === linkPath;
     return pathMatches && hash === (linkHash ? `#${linkHash}` : "");
   };
   const linkClass = (link) =>
@@ -30,7 +31,7 @@ function Header() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 px-4 py-3.5 backdrop-blur-md sm:px-8 sm:py-5 lg:px-12 ${onShopPage ? "bg-[#f7f7f1]/95" : "bg-[#faf8f4]/90"}`}
+      className={`fixed inset-x-0 top-0 z-50 px-4 py-3.5 sm:px-8 sm:py-5 lg:px-12`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
         <Link to="/" aria-label="Eauphoria home" className="shrink-0">
@@ -61,7 +62,9 @@ function Header() {
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={
+              menuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMenuOpen((open) => !open)}
@@ -70,20 +73,20 @@ function Header() {
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
           <div className="flex items-center gap-1 rounded-full border border-black/30 px-2 py-1">
-          <Link
-            to="/cart"
-            aria-label="Shopping bag"
-            className={`rounded-full p-1.5 transition hover:bg-bg/90 ${foreground}`}
-          >
-            <ShoppingBag className="size-4 sm:size-[18px]" />
-          </Link>
-          <Link
-            to="/account"
-            aria-label="Account"
-            className={`rounded-full p-1.5 transition hover:bg-bg/90 ${foreground}`}
-          >
-            <UserRound className="size-4 sm:size-[18px]" />
-          </Link>
+            <Link
+              to="/cart"
+              aria-label="Shopping bag"
+              className={`rounded-full p-1.5 transition hover:bg-bg/90 ${foreground}`}
+            >
+              <ShoppingBag className="size-4 sm:size-[18px]" />
+            </Link>
+            <Link
+              to="/account"
+              aria-label="Account"
+              className={`rounded-full p-1.5 transition hover:bg-bg/90 ${foreground}`}
+            >
+              <UserRound className="size-4 sm:size-[18px]" />
+            </Link>
           </div>
         </div>
       </div>
@@ -111,7 +114,9 @@ function Header() {
                   className={`${linkClass(link)} rounded-xl px-4 py-3 text-sm ${isActive ? "bg-[#e8f0e7]" : "hover:bg-[#f0f3ed]"}`}
                 >
                   {link.name}
-                  {isActive && <span className="absolute inset-y-3 left-1 w-0.5 rounded-full bg-[#50c878]" />}
+                  {isActive && (
+                    <span className="absolute inset-y-3 left-1 w-0.5 rounded-full bg-[#50c878]" />
+                  )}
                 </Link>
               </li>
             );
