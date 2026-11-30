@@ -47,7 +47,7 @@ function ShopByMood() {
       ref={sectionRef}
       data-scroll-reveal
       aria-labelledby="shop-by-mood-title"
-      className="scroll-reveal relative isolate overflow-hidden bg-[#f7f7f1] rounded-t-[50px] -mt-2 md:-mt-8 px-5 py-20 sm:px-8 sm:py-28"
+      className=" relative isolate overflow-hidden bg-[#f7f7f1] px-5 py-20 sm:px-8 sm:py-28"
     >
       <div
         aria-hidden="true"

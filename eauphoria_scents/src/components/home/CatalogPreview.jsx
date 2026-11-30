@@ -42,14 +42,18 @@ function CatalogPreview() {
       ref={sectionRef}
       data-scroll-reveal
       aria-labelledby="catalog-preview-title"
-      className="scroll-reveal relative isolate overflow-hidden bg-[#f2f3ec] px-5 py-20 sm:px-8 sm:py-28"
+      className="relative isolate overflow-hidden bg-[#f2f3ec] px-5 py-20 sm:px-8 sm:py-28"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-36 top-1/3 -z-10 size-[30rem] rounded-full bg-[#71956b]/15 blur-3xl"
       />
       <div className="mx-auto max-w-6xl">
-        <div data-scroll-reveal style={{ "--reveal-delay": "0ms" }} className="mb-10 flex flex-col gap-5 scroll-reveal sm:mb-14 sm:flex-row sm:items-end sm:justify-between">
+        <div
+          data-scroll-reveal
+          style={{ "--reveal-delay": "0ms" }}
+          className="mb-10 flex flex-col gap-5 scroll-reveal sm:mb-14 sm:flex-row sm:items-end sm:justify-between"
+        >
           <div className="max-w-xl">
             <p className="font-sans text-xs uppercase tracking-[0.28em] text-[#64834f]">
               Find your kind of scent
@@ -69,7 +73,8 @@ function CatalogPreview() {
             to="/shop"
             className="inline-flex w-fit items-center gap-2 border-b border-[#64834f] pb-2 font-sans text-sm text-[#425d3c] transition hover:gap-3"
           >
-            Explore the shop <ArrowUpRight aria-hidden="true" className="size-4" />
+            Explore the shop{" "}
+            <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
 
