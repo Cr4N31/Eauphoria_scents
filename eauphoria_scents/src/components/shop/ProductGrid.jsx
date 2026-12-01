@@ -1,6 +1,7 @@
 import { Heart, ShoppingCart } from "lucide-react";
-import { Link } from "react-router";
-import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { useCart } from "../../context/CartContext";
+import { useEffect, useRef, useState } from "react";
 
 const formatPrice = (price) =>
   `₦${price.toLocaleString("en-NG", { maximumFractionDigits: 0 })}.00`;
@@ -8,7 +9,7 @@ const formatPrice = (price) =>
 export default function ProductGrid({ products }) {
   if (products.length === 0) {
     return (
-      <div className="rounded-3xl border border-[#dce5d8] bg-white/70 px-6 py-16 text-center text-[#536052]">
+      <div className="fade-up-enter rounded-3xl border border-[#dce5d8] bg-white/70 px-6 py-16 text-center text-[#536052]">
         <p className="font-serif text-2xl text-[#26382b]">
           More scents are on the way
         </p>
@@ -21,19 +22,27 @@ export default function ProductGrid({ products }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+      {products.map((product, index) => (
+        <ProductCard key={product.id} product={product} index={index} />
       ))}
     </div>
   );
 }
 
-function ProductCard({ product }) {
+function ProductCard({ product, index }) {
   const [saved, setSaved] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const imageRef = useRef(null);
+  const { addItem } = useCart();
+  const navigate = useNavigate();
   const categoryUrl = `/shop?category=${product.category.toLowerCase().replaceAll(" ", "-")}`;
 
+  useEffect(() => {
+    if (imageRef.current?.complete) setImageLoaded(true);
+  }, []);
+
   return (
-    <article className="group min-w-0 transition duration-300 hover:-translate-y-1">
+    <article className="fade-up-enter group min-w-0 transition duration-300 hover:-translate-y-1" style={{ "--shop-delay": `${Math.min(index * 65, 455)}ms` }}>
       <div className="relative isolate aspect-[4/5] overflow-hidden rounded-2xl bg-[linear-gradient(145deg,#211a14_0%,#57402e_58%,#26382b_100%)] shadow-[0_14px_32px_-18px_rgba(38,56,43,0.55)] sm:rounded-[1.35rem]">
         <Link
           to={categoryUrl}
@@ -41,10 +50,12 @@ function ProductCard({ product }) {
           className="absolute inset-0 flex items-center justify-center"
         >
           <img
+            ref={imageRef}
             src={product.image}
             alt={product.name}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            onLoad={() => setImageLoaded(true)}
+            className={`h-full w-full object-cover transition-[opacity,transform] duration-700 group-hover:scale-105 ${imageLoaded ? "opacity-100" : "opacity-0"}`}
           />
         </Link>
 
@@ -79,15 +90,16 @@ function ProductCard({ product }) {
       </div>
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        <Link
-          to={categoryUrl}
+        <button
+          type="button"
+          onClick={() => { addItem(product); navigate("/cart"); }}
           className="inline-flex min-w-0 items-center justify-between gap-3 rounded-full bg-white px-3 py-1.5 font-sans text-[10px] font-semibold text-[#26382b] shadow-sm transition hover:bg-[#50c878] hover:text-white md:px-4 md:text-sm"
         >
           Buy now
           <span className="grid size-4 place-items-center rounded-full bg-[#50c878] text-white group-hover:bg-white group-hover:text-[#50c878]">
             <ShoppingCart aria-hidden="true" className="size-2.5" />
           </span>
-        </Link>
+        </button>
         <span className="shrink-0 rounded-full border border-[#d6d4ce] bg-[#e9e7e1] px-2.5 py-1.5 font-sans text-[9px] text-[#51514b] sm:px-3 sm:text-[10px]">
           {formatPrice(product.price)}
         </span>

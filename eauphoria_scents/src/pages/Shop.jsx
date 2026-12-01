@@ -36,7 +36,7 @@ function Shop() {
         className="shop-ambient pointer-events-none absolute inset-[-20%] -z-10"
       />
       <div className="relative mx-auto max-w-6xl">
-        <header className="mx-auto mb-8 max-w-5xl text-center sm:mb-10">
+        <header className="fade-up-enter mx-auto mb-8 max-w-5xl text-center sm:mb-10">
           <span className="font-sans text-[10px] uppercase tracking-[0.32em] text-[#64834f]">
             Eauphoria Scents
           </span>
@@ -48,7 +48,7 @@ function Shop() {
           </p>
         </header>
 
-        <div className="mb-8 sm:mb-10">
+        <div className="fade-up-enter mb-8 sm:mb-10" style={{ "--shop-delay": "100ms" }}>
           <ShopFilters
             statuses={shopStatuses}
             categories={shopCategories}
@@ -59,7 +59,7 @@ function Shop() {
           />
         </div>
 
-        <div className="mb-4 flex items-center justify-between text-neutral-500">
+        <div className="fade-up-enter mb-4 flex items-center justify-between text-neutral-500" style={{ "--shop-delay": "160ms" }}>
           <p className="font-sans text-xs sm:text-sm">
             {selectedCategory === "All products"
               ? "All scents"
@@ -67,7 +67,7 @@ function Shop() {
           </p>
           <p className="font-sans text-xs">{products.length} items</p>
         </div>
-        <ProductGrid products={products} />
+        <ProductGrid key={`${selectedCategory}:${selectedStatus}`} products={products} />
       </div>
     </main>
   );

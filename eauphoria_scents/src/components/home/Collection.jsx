@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { collections } from "../../data/collection";
+import { useCart } from "../../context/CartContext";
 
 const SLIDE_MS = 300;
 const OFFSET = 120; // how far the card travels, as a % of its own width
@@ -26,6 +27,7 @@ const formatPrice = (n) =>
   })}`;
 
 function Collections({ onAddToCart }) {
+  const { addItem } = useCart();
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
 
@@ -259,7 +261,7 @@ function Collections({ onAddToCart }) {
             <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
               <button
                 type="button"
-                onClick={() => onAddToCart?.(item)}
+                onClick={() => { addItem({ ...item, description: item.description[0] }); onAddToCart?.(item); }}
                 className="rounded-full bg-bg px-7 py-2.5 font-sans text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bg"
               >
                 Add to cart

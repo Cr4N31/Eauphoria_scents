@@ -1,6 +1,7 @@
 import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
+import { useCart } from "../context/CartContext";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -12,8 +13,9 @@ const navLinks = [
 function Header() {
   const { pathname, hash } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const onShopPage = pathname.startsWith("/shop");
-  const foreground = "text-[#25352a]";
+  const { count } = useCart();
+  const onDarkPage = pathname === "/guide" || pathname === "/cart";
+  const foreground = onDarkPage ? "text-white" : "text-[#25352a]";
   const linkIsActive = (link) => {
     const [linkPath, linkHash = ""] = link.href.split("#");
     const pathMatches =
@@ -26,7 +28,9 @@ function Header() {
     `relative block font-sans transition-colors duration-200 ${
       linkIsActive(link)
         ? "font-semibold text-bg"
-        : "text-[#25352a]/75 hover:text-bg"
+        : onDarkPage
+          ? "text-white/80 hover:text-bg"
+          : "text-[#25352a]/75 hover:text-bg"
     }`;
 
   return (
@@ -68,17 +72,18 @@ function Header() {
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMenuOpen((open) => !open)}
-            className="grid size-10 place-items-center rounded-full border border-black/20 text-[#25352a] transition hover:bg-[#50c878]/10 md:hidden"
+            className={`grid size-10 place-items-center rounded-full border transition hover:bg-[#50c878]/10 md:hidden ${onDarkPage ? "border-white/30 text-white" : "border-black/20 text-[#25352a]"}`}
           >
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
-          <div className="flex items-center gap-1 rounded-full border border-black/30 px-2 py-1">
+          <div className={`flex items-center gap-1 rounded-full border px-2 py-1 ${onDarkPage ? "border-white/35" : "border-black/30"}`}>
             <Link
               to="/cart"
               aria-label="Shopping bag"
-              className={`rounded-full p-1.5 transition hover:bg-bg/90 ${foreground}`}
+              className={`relative rounded-full p-1.5 transition hover:bg-bg/90 ${foreground}`}
             >
               <ShoppingBag className="size-4 sm:size-[18px]" />
+              {count > 0 && <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[#50c878] px-1 text-[9px] font-semibold leading-4 text-[#15251a]">{count}</span>}
             </Link>
             <Link
               to="/account"
@@ -96,7 +101,7 @@ function Header() {
         aria-label="Mobile navigation"
         aria-hidden={!menuOpen}
         inert={!menuOpen}
-        className={`absolute inset-x-3 top-[calc(100%-0.35rem)] rounded-2xl border border-[#dce5d8] bg-[#fafaf6]/[0.98] p-2 shadow-[0_20px_50px_-20px_rgba(38,56,43,0.35)] backdrop-blur-xl transition duration-200 ease-out md:hidden ${
+        className={`absolute inset-x-3 top-[calc(100%-0.35rem)] rounded-2xl border p-2 shadow-[0_20px_50px_-20px_rgba(38,56,43,0.35)] backdrop-blur-xl transition duration-200 ease-out md:hidden ${onDarkPage ? "border-white/15 bg-[#202020]/[0.97]" : "border-[#dce5d8] bg-[#fafaf6]/[0.98]"} ${
           menuOpen
             ? "translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-2 opacity-0"
@@ -111,7 +116,7 @@ function Header() {
                   to={link.href}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
-                  className={`${linkClass(link)} rounded-xl px-4 py-3 text-sm ${isActive ? "bg-[#e8f0e7]" : "hover:bg-[#f0f3ed]"}`}
+                  className={`${linkClass(link)} rounded-xl px-4 py-3 text-sm ${isActive ? onDarkPage ? "bg-white/10" : "bg-[#e8f0e7]" : onDarkPage ? "hover:bg-white/5" : "hover:bg-[#f0f3ed]"}`}
                 >
                   {link.name}
                   {isActive && (

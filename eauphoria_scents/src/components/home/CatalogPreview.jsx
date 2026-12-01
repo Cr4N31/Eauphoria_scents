@@ -55,15 +55,12 @@ function CatalogPreview() {
           className="mb-10 flex flex-col gap-5 scroll-reveal sm:mb-14 sm:flex-row sm:items-end sm:justify-between"
         >
           <div className="max-w-xl">
-            <p className="font-sans text-xs uppercase tracking-[0.28em] text-[#64834f]">
-              Find your kind of scent
-            </p>
-            <h2
+            <span
               id="catalog-preview-title"
-              className="mt-3 font-serif text-4xl text-[#26382b] sm:text-5xl"
+              className="mt-3 font-script font-[600] text-4xl text-[#26382b] sm:text-5xl"
             >
               A scent for every space
-            </h2>
+            </span>
             <p className="mt-4 max-w-lg font-sans text-sm leading-relaxed text-neutral-600 sm:text-base">
               Explore fragrances to wear and scents that make your space feel
               like yours.
