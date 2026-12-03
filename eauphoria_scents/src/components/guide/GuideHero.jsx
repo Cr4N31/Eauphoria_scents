@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import FlowSection from "../../shared/FlowSection";
 
 function GuideHero() {
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -9,7 +10,10 @@ function GuideHero() {
   }, []);
 
   return (
-    <section className="relative isolate flex min-h-[33rem] items-end overflow-hidden px-4 pb-9 pt-28 sm:min-h-[40rem] sm:px-8 sm:pb-12 lg:min-h-[44rem] lg:px-12">
+    <FlowSection
+      as="section"
+      className="relative isolate flex min-h-[33rem] items-end overflow-hidden px-4 pb-9 pt-28 sm:min-h-[40rem] sm:px-8 sm:pb-12 lg:min-h-[44rem] lg:px-12"
+    >
       <img
         ref={imageRef}
         src="/assets/Roja Parfums Danger, Pour Homme 1.png"
@@ -21,7 +25,7 @@ function GuideHero() {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(15,14,13,.28)_0%,rgba(20,20,20,.12)_33%,#202020_100%)]"
       />
-      <div className="fade-up-enter mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-6xl">
         <p className="mb-2 text-[10px] uppercase tracking-[0.32em] text-white/70">
           The Eauphoria journal
         </p>
@@ -34,7 +38,7 @@ function GuideHero() {
           carry with you.
         </p>
       </div>
-    </section>
+    </FlowSection>
   );
 }
 

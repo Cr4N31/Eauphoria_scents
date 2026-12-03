@@ -2,9 +2,18 @@
 
 @theme {
   --font-sans: Helvetica, "Helvetica Neue", Arial, sans-serif;
-  --font-heading: "Poppins", sans-serif;
+  --font-heading: "Cormorant Garamond", serif;
   --font-script: "Pinyon Script", cursive;
-  --color-bg: #50c878;
+  --color-bg: #06503a;
+}
+
+body {
+  background-color: #f9f6ed;
+}
+
+#root {
+  min-height: 100vh;
+  background-color: #f9f6ed;
 }
 
 h1,
@@ -13,7 +22,7 @@ h3,
 h4,
 ul,
 li {
-  font-family: "Poppins", sans-serif;
+  font-family: "Cormorant Garamond", serif;
   font-weight: 600;
 }
 
@@ -37,46 +46,18 @@ a {
   }
 }
 
-.scroll-reveal {
-  opacity: 0;
-  transform: translateY(2rem);
-  transition:
-    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
-}
-
-.scroll-reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 .shop-ambient {
   background-image:
-    radial-gradient(ellipse at 18% 22%, rgb(80 200 120 / 16%), transparent 42%),
-    radial-gradient(ellipse at 82% 34%, rgb(200 176 122 / 15%), transparent 38%),
-    radial-gradient(ellipse at 52% 82%, rgb(113 149 107 / 12%), transparent 46%),
-    linear-gradient(125deg, #f7f7f1 4%, #edf3e9 38%, #f7f2e8 68%, #f7f7f1 100%);
+    radial-gradient(ellipse at 18% 22%, rgb(6 80 58 / 16%), transparent 42%),
+    radial-gradient(
+      ellipse at 82% 34%,
+      rgb(224 183 144 / 15%),
+      transparent 38%
+    ),
+    radial-gradient(ellipse at 52% 82%, rgb(6 80 58 / 12%), transparent 46%),
+    linear-gradient(125deg, #f9f6ed 4%, #f9f6ed 38%, #f9f6ed 68%, #f9f6ed 100%);
   background-size: 145% 145%;
   animation: shop-light-drift 22s ease-in-out infinite alternate;
-}
-
-.fade-up-enter {
-  animation: fade-up-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: var(--shop-delay, 0ms);
-}
-
-@keyframes fade-up-enter {
-  from {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @keyframes shop-light-drift {
@@ -90,19 +71,7 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-reveal,
-  .scroll-reveal.is-visible {
-    opacity: 1;
-    transform: none;
-    transition: none;
-    will-change: auto;
-  }
-
   .shop-ambient {
-    animation: none;
-  }
-
-  .fade-up-enter {
     animation: none;
   }
 
@@ -114,10 +83,6 @@ a {
 
   .guide-hero-image {
     opacity: 0.7;
-  }
-
-  .page-transition-curtain {
-    display: none;
   }
 }
 
@@ -132,4 +97,43 @@ a {
 
 .guide-hero-image.is-loaded {
   opacity: 0.7;
+}
+
+.marquee {
+  /* soft fade at both edges */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+}
+
+.marquee-track {
+  animation: marquee 40s linear infinite;
+  will-change: transform;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
 }

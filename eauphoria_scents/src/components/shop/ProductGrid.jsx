@@ -2,6 +2,7 @@ import { Heart, ShoppingCart } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { useCart } from "../../context/CartContext";
 import { useEffect, useRef, useState } from "react";
+import FlowSection from "../../shared/FlowSection";
 
 const formatPrice = (price) =>
   `₦${price.toLocaleString("en-NG", { maximumFractionDigits: 0 })}.00`;
@@ -9,14 +10,14 @@ const formatPrice = (price) =>
 export default function ProductGrid({ products }) {
   if (products.length === 0) {
     return (
-      <div className="fade-up-enter rounded-3xl border border-[#dce5d8] bg-white/70 px-6 py-16 text-center text-[#536052]">
-        <p className="font-serif text-2xl text-[#26382b]">
+      <FlowSection className="rounded-3xl border border-[#06503A]/15 bg-white/70 px-6 py-16 text-center text-[#06503A]">
+        <p className="font-serif text-2xl text-[#06503A]">
           More scents are on the way
         </p>
         <p className="mt-2 font-sans text-sm">
           Try another filter to browse the current collection.
         </p>
-      </div>
+      </FlowSection>
     );
   }
 
@@ -42,8 +43,12 @@ function ProductCard({ product, index }) {
   }, []);
 
   return (
-    <article className="fade-up-enter group min-w-0 transition duration-300 hover:-translate-y-1" style={{ "--shop-delay": `${Math.min(index * 65, 455)}ms` }}>
-      <div className="relative isolate aspect-[4/5] overflow-hidden rounded-2xl bg-[linear-gradient(145deg,#211a14_0%,#57402e_58%,#26382b_100%)] shadow-[0_14px_32px_-18px_rgba(38,56,43,0.55)] sm:rounded-[1.35rem]">
+    <FlowSection
+      as="article"
+      delay={Math.min(index * 0.06, 0.36)}
+      className="group min-w-0"
+    >
+      <div className="relative isolate aspect-[4/5] overflow-hidden rounded-2xl bg-[linear-gradient(145deg,#211a14_0%,#57402e_58%,#06503A_100%)] shadow-[0_14px_32px_-18px_rgba(6,80,58,0.55)] sm:rounded-[1.35rem]">
         <Link
           to={categoryUrl}
           aria-label={`View ${product.name}`}
@@ -59,7 +64,7 @@ function ProductCard({ product, index }) {
           />
         </Link>
 
-        <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-[#50c878] px-2.5 py-1 font-sans text-[9px] font-semibold text-white shadow-sm sm:left-3 sm:top-3">
+        <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-[#06503A] px-2.5 py-1 font-sans text-[9px] font-semibold text-white shadow-sm sm:left-3 sm:top-3">
           {product.status.includes("Hot Now") ? "Hot Now" : "Save"}
         </span>
 
@@ -93,10 +98,10 @@ function ProductCard({ product, index }) {
         <button
           type="button"
           onClick={() => { addItem(product); navigate("/cart"); }}
-          className="inline-flex min-w-0 items-center justify-between gap-3 rounded-full bg-white px-3 py-1.5 font-sans text-[10px] font-semibold text-[#26382b] shadow-sm transition hover:bg-[#50c878] hover:text-white md:px-4 md:text-sm"
+          className="inline-flex min-w-0 items-center justify-between gap-3 rounded-full bg-white px-3 py-1.5 font-sans text-[10px] font-semibold text-[#06503A] shadow-sm transition hover:bg-[#06503A] hover:text-white md:px-4 md:text-sm"
         >
           Buy now
-          <span className="grid size-4 place-items-center rounded-full bg-[#50c878] text-white group-hover:bg-white group-hover:text-[#50c878]">
+          <span className="grid size-4 place-items-center rounded-full bg-[#06503A] text-white group-hover:bg-white group-hover:text-[#06503A]">
             <ShoppingCart aria-hidden="true" className="size-2.5" />
           </span>
         </button>
@@ -104,6 +109,6 @@ function ProductCard({ product, index }) {
           {formatPrice(product.price)}
         </span>
       </div>
-    </article>
+    </FlowSection>
   );
 }

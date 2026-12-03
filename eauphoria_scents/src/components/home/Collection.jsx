@@ -13,7 +13,6 @@ import {
   MoreHorizontal,
   Send,
 } from "lucide-react";
-import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { collections } from "../../data/collection";
 import { useCart } from "../../context/CartContext";
 
@@ -36,8 +35,6 @@ function Collections({ onAddToCart }) {
   const busy = useRef(false);
   const pendingIn = useRef(false);
   const dirRef = useRef(1); // 1 = right arrow, -1 = left arrow
-  const sectionRef = useRef(null);
-  useScrollReveal(sectionRef);
 
   // dir = 1: current card exits to the right, the new one enters from the left
   // dir = -1: current card exits to the left, the new one enters from the right
@@ -102,12 +99,10 @@ function Collections({ onAddToCart }) {
 
   return (
     <section
-      ref={sectionRef}
       id="collections"
-      data-scroll-reveal
       aria-roledescription="carousel"
       aria-label="Collections"
-      className="scroll-reveal relative top-0 isolate flex min-h-[100svh] rounded-t-[50px] -mt-6 items-center pt-12 overflow-hidden py-5 transition-colors duration-700 sm:py-14"
+      className="relative top-0 isolate flex min-h-[clamp(30rem,88svh,64rem)] -mt-6 items-center overflow-hidden rounded-t-[50px] py-5 pt-12 transition-colors duration-700 sm:py-14"
       style={{ backgroundColor: theme.background, color: theme.ink }}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") goTo(index - 1, -1);
@@ -122,11 +117,7 @@ function Collections({ onAddToCart }) {
       />
 
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <header
-          data-scroll-reveal
-          style={{ "--reveal-delay": "0ms" }}
-          className="relative mx-auto mb-5 max-w-6xl text-center scroll-reveal sm:mb-14"
-        >
+        <header className="relative mx-auto mb-5 max-w-6xl text-center sm:mb-14">
           <span
             className="font-script text-5xl font-[600] leading-tight sm:text-7xl"
             style={{ color: theme.accent }}
@@ -166,9 +157,7 @@ function Collections({ onAddToCart }) {
 
             <article
               ref={cardRef}
-              data-scroll-reveal
-              style={{ "--reveal-delay": "90ms" }}
-              className="scroll-reveal w-full max-w-[min(68vw,18rem)] rotate-[3deg] rounded-[1.35rem] bg-white p-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.25)] sm:max-w-sm sm:rotate-[8deg] sm:rounded-[2rem] sm:p-4"
+              className="w-full max-w-[min(68vw,18rem)] rotate-[3deg] rounded-[1.35rem] bg-white p-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.25)] sm:max-w-sm sm:rotate-[8deg] sm:rounded-[2rem] sm:p-4"
             >
               <header className="flex items-center gap-3">
                 <img
@@ -235,13 +224,11 @@ function Collections({ onAddToCart }) {
           {/* Details */}
           <div
             key={item.id}
-            data-scroll-reveal
             aria-live="polite"
             style={{
-              "--reveal-delay": "180ms",
               transitionDuration: `${SLIDE_MS}ms`,
             }}
-            className={`scroll-reveal mx-auto w-full max-w-2xl transition-opacity ease-out motion-reduce:transition-none ${
+            className={`mx-auto w-full max-w-2xl transition-opacity ease-out motion-reduce:transition-none ${
               fading ? "opacity-0" : "opacity-100"
             }`}
           >
@@ -261,8 +248,11 @@ function Collections({ onAddToCart }) {
             <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
               <button
                 type="button"
-                onClick={() => { addItem({ ...item, description: item.description[0] }); onAddToCart?.(item); }}
-                className="rounded-full bg-bg px-7 py-2.5 font-sans text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bg"
+                onClick={() => {
+                  addItem({ ...item, description: item.description[0] });
+                  onAddToCart?.(item);
+                }}
+                className="rounded-full bg-green-800 px-7 py-2.5 font-sans text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
               >
                 Add to cart
               </button>
@@ -283,7 +273,7 @@ function ArrowButton({ label, onClick, children }) {
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-neutral-200 text-neutral-500 transition hover:bg-bg hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bg"
+      className="grid size-9 shrink-0 place-items-center rounded-full bg-neutral-200 text-neutral-500 transition hover:bg-green-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
     >
       {children}
     </button>

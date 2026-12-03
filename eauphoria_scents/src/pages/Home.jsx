@@ -1,18 +1,39 @@
-import About from "../components/home/About";
+import Hero from "../components/home/Hero";
+import Marquee from "../shared/Marquee";
 import Collections from "../components/home/Collection";
-import ShopByMood from "../components/home/ShopByMood";
 import CatalogPreview from "../components/home/CatalogPreview";
+import FeaturedProducts from "../components/home/FeaturedProducts";
+import PromoBanner from "../components/home/PromoBanner";
+import Reviews from "../components/home/Reviews";
+import FlowSection from "../shared/FlowSection";
 function Home() {
   return (
-    <main className="bg-[#e8f0e7]">
+    <main className="bg-[#F9F6ED]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-28 -top-28 -z-10 size-[32rem] rounded-full bg-[#71956b]/20 blur-3xl"
+        className="pointer-events-none absolute -left-28 -top-28 -z-10 size-[32rem] rounded-full bg-[#06503A]/20 blur-3xl"
       />
-      <About />
-      <Collections />
-      <ShopByMood />
-      <CatalogPreview />
+      <FlowSection>
+        <Hero />
+      </FlowSection>
+      <FlowSection delay={0.04}>
+        <Marquee />
+      </FlowSection>
+      <FlowSection delay={0.08}>
+        <CatalogPreview />
+      </FlowSection>
+      <FlowSection delay={0.12}>
+        <Collections />
+      </FlowSection>
+      <FlowSection delay={0.16}>
+        <FeaturedProducts />
+      </FlowSection>
+      <FlowSection delay={0.2}>
+        <PromoBanner />
+      </FlowSection>
+      <FlowSection delay={0.24}>
+        <Reviews />
+      </FlowSection>
     </main>
   );
 }

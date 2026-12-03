@@ -1,123 +1,258 @@
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
-import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 const categories = [
   {
     name: "Perfumes",
-    eyebrow: "Personal fragrance",
-    description: "Find a signature scent for every side of you.",
-    image: "/assets/img/perfume.png",
+    description: "Signature scents for every side of you.",
     href: "/shop?category=perfumes",
-    tone: "bg-[#e9eee6]",
-    imageClass: "h-56 sm:h-72",
+    image: "/assets/img/perfume.png",
   },
   {
     name: "Oil perfumes",
-    eyebrow: "Made to stay close",
-    description: "Concentrated fragrance in a personal, easy-to-carry form.",
-    image: "/assets/img/oilperfumes.webp",
+    description: "Concentrated fragrance made to stay close.",
     href: "/shop?category=oil-perfumes",
-    tone: "bg-[#eee9df]",
-    imageClass: "h-48 sm:h-60",
+    image: "/assets/img/oilperfumes.webp",
   },
   {
     name: "Diffusers",
-    eyebrow: "Scent for your space",
-    description: "Bring a softer, more welcoming atmosphere home.",
-    image: "/assets/img/diffuser.png",
+    description: "A softer, more welcoming atmosphere for home.",
     href: "/shop?category=diffusers",
-    tone: "bg-[#e8edee]",
-    imageClass: "h-52 sm:h-64",
+    image: "/assets/img/diffuser.png",
+  },
+  {
+    name: "Humidifiers",
+    description: "Refresh your space with a touch of fragrance.",
+    href: "/shop?category=humidifiers",
+    image: "/assets/img/humidifier.png",
+  },
+  {
+    name: "Candles",
+    description: "Warm light and lasting fragrance.",
+    href: "/shop?category=scented-candles",
+    image: "/assets/img/diffuser.png",
+  },
+  {
+    name: "Gifts",
+    description: "Thoughtful fragrance sets for every occasion.",
+    href: "/shop",
+    image: "/assets/img/transparent_asset.png",
   },
 ];
 
+const SLIDE_INTERVAL = 5000;
+
+// Staggered fade-up for the text inside the active slide.
+const textMotion = (isCurrent) =>
+  `transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${
+    isCurrent ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+  }`;
+const delay = (isCurrent, ms) => ({
+  transitionDelay: isCurrent ? `${ms}ms` : "0ms",
+});
+
 function CatalogPreview() {
-  const sectionRef = useRef(null);
-  useScrollReveal(sectionRef);
+  const [current, setCurrent] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // Autoplay drives ONLY the big panel. The tiles never read `current`.
+  useEffect(() => {
+    if (
+      isPaused ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setCurrent((c) => (c + 1) % categories.length);
+    }, SLIDE_INTERVAL);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isPaused, current]);
+
+  // Pause only for a real mouse or keyboard focus, so a tap on touch never freezes autoplay.
+  const pauseHandlers = {
+    onPointerEnter: (e) => {
+      if (e.pointerType === "mouse") setIsPaused(true);
+    },
+    onPointerLeave: (e) => {
+      if (e.pointerType === "mouse") setIsPaused(false);
+    },
+    onFocus: (e) => {
+      if (e.target.matches(":focus-visible")) setIsPaused(true);
+    },
+    onBlur: (e) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setIsPaused(false);
+    },
+  };
 
   return (
     <section
-      ref={sectionRef}
-      data-scroll-reveal
       aria-labelledby="catalog-preview-title"
-      className="relative isolate overflow-hidden bg-[#f2f3ec] px-5 py-20 sm:px-8 sm:py-28"
+      className="relative isolate overflow-hidden bg-[#F9F6ED] px-4 py-10 sm:px-8 sm:py-14"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-36 top-1/3 -z-10 size-[30rem] rounded-full bg-[#71956b]/15 blur-3xl"
-      />
-      <div className="mx-auto max-w-6xl">
-        <div
-          data-scroll-reveal
-          style={{ "--reveal-delay": "0ms" }}
-          className="mb-10 flex flex-col gap-5 scroll-reveal sm:mb-14 sm:flex-row sm:items-end sm:justify-between"
-        >
-          <div className="max-w-xl">
-            <span
-              id="catalog-preview-title"
-              className="mt-3 font-script font-[600] text-4xl text-[#26382b] sm:text-5xl"
-            >
-              A scent for every space
-            </span>
-            <p className="mt-4 max-w-lg font-sans text-sm leading-relaxed text-neutral-600 sm:text-base">
-              Explore fragrances to wear and scents that make your space feel
-              like yours.
-            </p>
-          </div>
-          <Link
-            to="/shop"
-            className="inline-flex w-fit items-center gap-2 border-b border-[#64834f] pb-2 font-sans text-sm text-[#425d3c] transition hover:gap-3"
-          >
-            Explore the shop{" "}
-            <ArrowUpRight aria-hidden="true" className="size-4" />
-          </Link>
-        </div>
+      <style>{`
+        @keyframes catalog-progress {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        .catalog-progress-fill {
+          animation: catalog-progress ${SLIDE_INTERVAL}ms linear forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .catalog-progress-fill { animation: none; transform: scaleX(1); }
+        }
+      `}</style>
 
-        <div className="grid gap-5 md:grid-cols-3 md:items-center md:gap-6">
-          {categories.map((category, index) => (
+      <h2 id="catalog-preview-title" className="sr-only">
+        Browse the catalog
+      </h2>
+
+      <div className="mx-auto max-w-6xl">
+        {/* Static tiles: plain links, no slideshow state */}
+        <div className="grid grid-cols-3 gap-x-3 gap-y-7 sm:grid-cols-6 sm:gap-x-5">
+          {categories.map((category) => (
             <Link
               key={category.name}
               to={category.href}
               aria-label={`Explore ${category.name}`}
-              data-scroll-reveal
-              style={{ "--reveal-delay": `${(index + 1) * 100}ms` }}
-              className={`scroll-reveal group relative flex min-h-[27rem] flex-col justify-between overflow-hidden rounded-[2rem] p-5 transition duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#64834f] sm:min-h-[31rem] sm:p-7 ${category.tone} ${index === 1 ? "md:my-8" : ""}`}
+              className="group block focus-visible:outline-none"
             >
-              <span
-                aria-hidden="true"
-                className="absolute -right-10 -top-10 size-48 rounded-full bg-white/50 blur-3xl"
-              />
-              <span className="relative flex flex-1 items-center justify-center">
+              <div className="relative aspect-square overflow-hidden bg-[#f4f2ec] transition-colors duration-500 group-hover:bg-[#ebe8df] group-focus-visible:ring-1 group-focus-visible:ring-[#06503A] group-focus-visible:ring-offset-4">
                 <img
                   src={category.image}
                   alt=""
                   loading="lazy"
-                  className={`${category.imageClass} max-w-full object-contain transition-transform duration-500 group-hover:scale-105`}
+                  className="absolute inset-0 size-full object-contain p-4 mix-blend-multiply transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-110 sm:p-5"
                 />
-              </span>
-              <span className="relative mt-5 flex items-end justify-between gap-3">
-                <span>
-                  <span className="block font-sans text-[10px] uppercase tracking-[0.2em] text-[#64834f] sm:text-xs">
-                    {category.eyebrow}
-                  </span>
-                  <span className="mt-2 block font-serif text-3xl text-[#26382b] sm:text-4xl">
-                    {category.name}
-                  </span>
-                  <span className="mt-2 block max-w-xs font-sans text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                    {category.description}
-                  </span>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-1">
+                <span className="font-sans text-[10px] uppercase tracking-[0.16em] text-[#06503A] sm:text-[11px]">
+                  {category.name}
                 </span>
-                <span
+                <ArrowUpRight
                   aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center rounded-full border border-[#64834f]/50 text-[#425d3c] transition group-hover:translate-x-1 group-hover:-translate-y-1"
-                >
-                  <ArrowUpRight className="size-4" />
-                </span>
-              </span>
+                  className="size-3.5 shrink-0 -translate-x-1 translate-y-1 text-[#06503A] opacity-0 transition duration-500 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100"
+                />
+              </div>
+              <span
+                aria-hidden="true"
+                className="mt-2 block h-px origin-left scale-x-0 bg-[#06503A] transition-transform duration-500 ease-out group-hover:scale-x-100"
+              />
             </Link>
           ))}
+        </div>
+
+        {/* Slideshow panel */}
+        <div
+          id="catalog-preview-panel"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Catalog category slideshow"
+          {...pauseHandlers}
+          className="relative mt-10 h-[32rem] overflow-hidden bg-[#f4f2ec] sm:mt-14 lg:h-[26rem]"
+        >
+          {categories.map((category, index) => {
+            const isCurrent = index === current;
+
+            return (
+              <div
+                key={category.name}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${index + 1} of ${categories.length}: ${category.name}`}
+                aria-hidden={!isCurrent}
+                className={`absolute inset-0 grid grid-rows-[1fr_auto] transition-opacity duration-700 ease-out motion-reduce:transition-none lg:grid-cols-2 lg:grid-rows-1 ${
+                  isCurrent ? "opacity-100" : "pointer-events-none opacity-0"
+                }`}
+              >
+                {/* Product */}
+                <div className="relative order-1 min-h-0 lg:order-2">
+                  <img
+                    src={category.image}
+                    alt=""
+                    className={`absolute inset-0 size-full object-contain p-10 mix-blend-multiply transition-transform duration-[1400ms] ease-out motion-reduce:transition-none lg:p-12 ${
+                      isCurrent ? "scale-100" : "scale-[1.06]"
+                    }`}
+                  />
+                </div>
+
+                {/* Text */}
+                <div className="relative z-10 order-2 flex flex-col justify-center px-6 pb-8 sm:px-10 lg:order-1 lg:py-16">
+                  <p
+                    style={delay(isCurrent, 150)}
+                    className={`font-sans text-[11px] uppercase tracking-[0.24em] text-[#06503A] ${textMotion(isCurrent)}`}
+                  >
+                    Eauphoria catalog
+                  </p>
+                  <h3
+                    style={delay(isCurrent, 250)}
+                    className={`mt-3 font-serif text-4xl text-[#06503A] sm:text-6xl ${textMotion(isCurrent)}`}
+                  >
+                    {category.name}
+                  </h3>
+                  <p
+                    style={delay(isCurrent, 350)}
+                    className={`mt-4 max-w-sm font-sans text-sm leading-relaxed text-neutral-600 ${textMotion(isCurrent)}`}
+                  >
+                    {category.description}
+                  </p>
+                  <div
+                    style={delay(isCurrent, 450)}
+                    className={`mt-7 ${textMotion(isCurrent)}`}
+                  >
+                    <Link
+                      to={category.href}
+                      tabIndex={isCurrent ? 0 : -1}
+                      aria-label={`Explore ${category.name}`}
+                      className="group/link inline-flex items-center gap-4 font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[#06503A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]"
+                    >
+                      Explore
+                      <span
+                        aria-hidden="true"
+                        className="h-px w-10 bg-[#06503A] transition-[width] duration-500 ease-out group-hover/link:w-16"
+                      />
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="-ml-3 size-4 transition-transform duration-500 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
+                      />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Progress lines double as slide controls */}
+          <div className="absolute left-6 top-5 z-20 flex gap-1 sm:left-10 sm:top-8">
+            {categories.map((category, index) => {
+              const isCurrent = index === current;
+              return (
+                <button
+                  key={category.name}
+                  type="button"
+                  aria-label={`Show ${category.name}`}
+                  aria-current={isCurrent}
+                  onClick={() => setCurrent(index)}
+                  className="group/dot py-3 focus-visible:outline-none"
+                >
+                  <span className="relative block h-px w-8 overflow-hidden bg-[#06503A]/20 transition-colors group-hover/dot:bg-[#06503A]/40 group-focus-visible/dot:bg-[#06503A]/60">
+                    {isCurrent && (
+                      <span
+                        key={isPaused ? "paused" : "playing"}
+                        className={`absolute inset-0 origin-left bg-[#06503A] ${
+                          isPaused ? "" : "catalog-progress-fill"
+                        }`}
+                      />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
