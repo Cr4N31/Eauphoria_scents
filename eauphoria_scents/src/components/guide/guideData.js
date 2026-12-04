@@ -1,44 +1,71 @@
 export const guideSections = [
   {
-    id: "warm-and-bold",
-    eyebrow: "A note on presence",
-    title: "Discover Fragrance Notes",
+    id: "how-fragrance-unfolds",
+    eyebrow: "01 / The composition",
+    title: "A fragrance in three acts",
     description:
-      "A fragrance unfolds in layers. Get to know the notes that shape a scent, from its first bright impression to the warmth that stays with you.",
+      "A fragrance reveals itself gradually, moving from its first impression to the character that stays close to the skin.",
     image: "/assets/Stronger With You Absolutely For Men by Emporio Armani 1.png",
     imageAlt: "Amber fragrance bottle in warm light",
     notes: [
-      { title: "Understand the layers", text: "Top notes greet you first. They are bright, fleeting, and set the tone for everything that follows." },
-      { title: "Find the heart", text: "As the opening softens, floral, fruity, or spicy heart notes begin to tell the fragrance’s story." },
-      { title: "Notice what lingers", text: "Base notes bring depth and comfort, leaving a lasting impression close to the skin." },
+      {
+        title: "The opening",
+        text: "Bright top notes make the first impression, setting the mood before gently giving way.",
+      },
+      {
+        title: "The heart",
+        text: "Floral, fruity, or spicy middle notes bring the fragrance into focus.",
+      },
+      {
+        title: "The lasting impression",
+        text: "Warm base notes add depth and linger softly on the skin.",
+      },
     ],
   },
   {
-    id: "deep-and-refined",
-    eyebrow: "A note on character",
-    title: "Discover Fragrance Notes",
+    id: "find-your-family",
+    eyebrow: "02 / Find your family",
+    title: "Choose a mood, not a rule",
     description:
-      "From crisp citrus to velvety woods, the character of a fragrance comes from the way its ingredients meet and evolve over time.",
+      "Fragrance families are a starting point, not a set of rules. Begin with the feeling you want, then follow the notes you are drawn to.",
     image: "/assets/Ajmal Oud of Dubai Perfume for Men 1.png",
     imageAlt: "Deep-toned oud fragrance bottle",
     notes: [
-      { title: "Explore your family", text: "Fresh, floral, woody, and amber scents each create a different mood. Start with the feeling you want." },
-      { title: "Give it a moment", text: "Try a scent on skin and let it settle. Your own warmth helps reveal its softer middle and base." },
-      { title: "Wear what feels like you", text: "There are no rules for a signature scent. Choose the notes you enjoy returning to." },
+      {
+        title: "Fresh and luminous",
+        text: "Citrus and airy notes feel bright, clean, and easy to wear.",
+      },
+      {
+        title: "Soft and expressive",
+        text: "Florals can feel delicate, lush, or quietly confident.",
+      },
+      {
+        title: "Deep and enveloping",
+        text: "Woods, oud, and amber bring warmth and a more intimate presence.",
+      },
     ],
   },
   {
-    id: "fresh-and-easy",
-    eyebrow: "A note on everyday ritual",
-    title: "Discover Fragrance Notes",
+    id: "wear-it-well",
+    eyebrow: "03 / The ritual",
+    title: "Make scent your own",
     description:
-      "A little care helps your fragrance stay true. Keep your bottle somewhere cool and let each application feel like a small daily ritual.",
+      "A considered application and a little care let a fragrance become part of your day without overpowering it.",
     image: "/assets/BRINALE SAL VIVO 1.png",
     imageAlt: "Bright fragrance bottle with a fresh character",
     notes: [
-      { title: "Apply with intention", text: "A light touch on pulse points lets the fragrance warm naturally with your skin." },
-      { title: "Layer gently", text: "Pair similar notes for a seamless feel, or let one fragrance take the lead." },
-      { title: "Store it well", text: "Keep fragrance away from direct sun and heat to help preserve its character." },
+      {
+        title: "Start with a light touch",
+        text: "Apply to pulse points and let your skin warm the fragrance naturally.",
+      },
+      {
+        title: "Give it room to settle",
+        text: "Wait a little before deciding how a fragrance wears on you.",
+      },
+      {
+        title: "Keep it out of the light",
+        text: "Store your bottle somewhere cool and away from direct sun and heat.",
+      },
     ],
   },
 ];

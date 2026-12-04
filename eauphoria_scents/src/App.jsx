@@ -2,6 +2,7 @@ import Header from "./shared/Header";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import Guide from "./pages/Guide";
+import Contact from "./pages/Contact";
 import Footer from "./shared/Footer";
 import { Routes, Route } from "react-router";
 import { CartProvider } from "./context/CartContext";
@@ -43,7 +44,11 @@ function App() {
   const handleOverlayAnimationComplete = () => {
     setTransition((current) => {
       if (current.phase === "cover") {
-        return { ...current, pageLocation: current.targetLocation, phase: "uncover" };
+        return {
+          ...current,
+          pageLocation: current.targetLocation,
+          phase: "uncover",
+        };
       }
       if (current.phase === "uncover") return { ...current, phase: "idle" };
       return current;
@@ -60,6 +65,7 @@ function App() {
           <Route path="/shop" element={<Shop />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/contact" element={<Contact />} />
         </Routes>
       </div>
       {showSiteChrome && <Footer />}
@@ -69,7 +75,11 @@ function App() {
           className="pointer-events-auto fixed inset-0 z-[100] bg-[#06503A]"
           initial={{ x: "100%" }}
           animate={{ x: transition.phase === "cover" ? "0%" : "-100%" }}
-          transition={{ type: "tween", duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          transition={{
+            type: "tween",
+            duration: 0.65,
+            ease: [0.22, 1, 0.36, 1],
+          }}
           onAnimationComplete={handleOverlayAnimationComplete}
         />
       )}

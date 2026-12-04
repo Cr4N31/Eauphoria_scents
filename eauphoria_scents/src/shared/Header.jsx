@@ -15,7 +15,7 @@ const shopCategories = [
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Shop", href: "/shop", dropdown: shopCategories },
-  { name: "Shop all", href: "/shop", exact: true },
+  { name: "Guide", href: "/guide" },
   { name: "Contact us", href: "/contact" },
   { name: "Track your order", href: "/track-order" },
 ];

@@ -5,6 +5,9 @@
   --font-heading: "Cormorant Garamond", serif;
   --font-script: "Pinyon Script", cursive;
   --color-bg: #06503a;
+  --color-cream: #f9f6ed;
+  --color-forest: #06503a;
+  --color-sand: #e0b790;
 }
 
 body {
@@ -75,14 +78,9 @@ a {
     animation: none;
   }
 
-  .guide-image-fade,
-  .guide-hero-image {
+  .guide-image-fade {
     opacity: 1;
     transition: none;
-  }
-
-  .guide-hero-image {
-    opacity: 0.7;
   }
 }
 
@@ -93,10 +91,6 @@ a {
 
 .guide-image-fade.is-loaded {
   opacity: 1;
-}
-
-.guide-hero-image.is-loaded {
-  opacity: 0.7;
 }
 
 .marquee {

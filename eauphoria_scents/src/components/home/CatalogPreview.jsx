@@ -31,13 +31,13 @@ const categories = [
     name: "Candles",
     description: "Warm light and lasting fragrance.",
     href: "/shop?category=scented-candles",
-    image: "/assets/img/diffuser.png",
+    image: "/assets/img/scented_candles.png",
   },
   {
-    name: "Gifts",
-    description: "Thoughtful fragrance sets for every occasion.",
+    name: "Others",
+    description: "Explore our full range of products.",
     href: "/shop",
-    image: "/assets/img/transparent_asset.png",
+    image: "/assets/img/perfumes-isolated.png",
   },
 ];
 
@@ -110,9 +110,9 @@ function CatalogPreview() {
         Browse the catalog
       </h2>
 
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         {/* Static tiles: plain links, no slideshow state */}
-        <div className="grid grid-cols-3 gap-x-3 gap-y-7 sm:grid-cols-6 sm:gap-x-5">
+        <div className="grid flex  grid-cols-3 gap-x-3 gap-y-7 md:grid-cols-6 md:gap-x-5">
           {categories.map((category) => (
             <Link
               key={category.name}
@@ -125,7 +125,7 @@ function CatalogPreview() {
                   src={category.image}
                   alt=""
                   loading="lazy"
-                  className="absolute inset-0 size-full object-contain p-4 mix-blend-multiply transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-110 sm:p-5"
+                  className="absolute inset-0 size-full object-contain p-4 mix-blend-multiply transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-110"
                 />
               </div>
 

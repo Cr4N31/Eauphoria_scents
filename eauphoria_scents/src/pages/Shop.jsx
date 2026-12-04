@@ -6,16 +6,28 @@ import { shop, shopCategories, shopStatuses } from "../data/shop";
 import FlowSection from "../shared/FlowSection";
 
 function Shop() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get("category");
-  const categoryFromUrl = shopCategories.find(
-    (category) =>
-      category.toLowerCase().replaceAll(" ", "-") === initialCategory,
-  );
+  const categoryFromUrl =
+    shopCategories.find(
+      (category) =>
+        category.toLowerCase().replaceAll(" ", "-") === initialCategory,
+    ) || "All products";
   const [selectedStatus, setSelectedStatus] = useState("All");
-  const [selectedCategory, setSelectedCategory] = useState(
-    categoryFromUrl || "All products",
-  );
+  const selectedCategory = categoryFromUrl;
+
+  const handleCategoryChange = (category) => {
+    const nextSearchParams = new URLSearchParams(searchParams);
+    if (category === "All products") {
+      nextSearchParams.delete("category");
+    } else {
+      nextSearchParams.set(
+        "category",
+        category.toLowerCase().replaceAll(" ", "-"),
+      );
+    }
+    setSearchParams(nextSearchParams);
+  };
 
   const products = useMemo(
     () =>
@@ -32,10 +44,6 @@ function Shop() {
 
   return (
     <main className="shop-page relative isolate min-h-screen overflow-hidden bg-[#F9F6ED] px-4 pb-16 pt-32 sm:px-8 sm:pt-36">
-      <div
-        aria-hidden="true"
-        className="shop-ambient pointer-events-none absolute inset-[-20%] -z-10"
-      />
       <div className="relative mx-auto max-w-6xl">
         <FlowSection
           as="header"
@@ -59,7 +67,7 @@ function Shop() {
             selectedStatus={selectedStatus}
             selectedCategory={selectedCategory}
             onStatusChange={setSelectedStatus}
-            onCategoryChange={setSelectedCategory}
+            onCategoryChange={handleCategoryChange}
           />
         </FlowSection>
 
@@ -75,7 +83,10 @@ function Shop() {
           <p className="font-sans text-xs">{products.length} items</p>
         </FlowSection>
         <FlowSection delay={0.16}>
-          <ProductGrid key={`${selectedCategory}:${selectedStatus}`} products={products} />
+          <ProductGrid
+            key={`${selectedCategory}:${selectedStatus}`}
+            products={products}
+          />
         </FlowSection>
       </div>
     </main>
