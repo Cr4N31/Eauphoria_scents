@@ -3,12 +3,13 @@ import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import Guide from "./pages/Guide";
 import Contact from "./pages/Contact";
+import TrackOrder from "./pages/TrackOrder";
 import Footer from "./shared/Footer";
 import { Routes, Route } from "react-router";
 import { CartProvider } from "./context/CartContext";
 import Cart from "./pages/Cart";
 import { useLocation } from "react-router";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
 
 function App() {
@@ -21,6 +22,31 @@ function App() {
     phase: "idle",
   }));
   const locationChanged = transition.locationKey !== location.key;
+
+  useLayoutEffect(() => {
+    const backgroundColor =
+      transition.pageLocation.pathname === "/track-order"
+        ? "#202020"
+        : "#f9f6ed";
+    const elements = [
+      document.documentElement,
+      document.body,
+      document.getElementById("root"),
+    ].filter(Boolean);
+    const previousColors = elements.map(
+      (element) => element.style.backgroundColor,
+    );
+
+    elements.forEach((element) => {
+      element.style.backgroundColor = backgroundColor;
+    });
+
+    return () => {
+      elements.forEach((element, index) => {
+        element.style.backgroundColor = previousColors[index];
+      });
+    };
+  }, [transition.pageLocation.pathname]);
 
   if (locationChanged || (shouldReduceMotion && transition.phase !== "idle")) {
     setTransition((current) => {
@@ -66,6 +92,7 @@ function App() {
           <Route path="/guide" element={<Guide />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/track-order" element={<TrackOrder />} />
         </Routes>
       </div>
       {showSiteChrome && <Footer />}

@@ -100,7 +100,7 @@ function Reviews() {
   return (
     <section
       aria-labelledby="reviews-heading"
-      className="bg-white px-6 py-16 sm:px-10 md:py-24 lg:px-16"
+      className="bg-forest rounded-t-4xl px-6 py-16 sm:px-10 md:py-24 lg:px-16"
     >
       <div className="mx-auto max-w-[1240px]">
         {/* Heading */}
@@ -110,7 +110,7 @@ function Reviews() {
           </span>
           <h1
             id="reviews-heading"
-            className="mt-3 font-heading text-3xl font-medium uppercase tracking-[0.02em] text-[#06503A] sm:text-4xl md:text-5xl"
+            className="mt-3 font-heading text-3xl font-medium uppercase tracking-[0.02em] text-cream sm:text-4xl md:text-5xl"
           >
             What Clients Say About Us
           </h1>
@@ -128,7 +128,7 @@ function Reviews() {
           {reviews.map((r) => (
             <figure
               key={r.name}
-              className="flex min-h-[210px] shrink-0 basis-[86%] snap-start flex-col justify-between bg-[#F9F5EB] p-6 sm:basis-[calc(50%-12px)] sm:p-8"
+              className="flex min-h-[210px] rounded-xl shrink-0 basis-[86%] snap-start flex-col justify-between bg-[#F9F5EB] p-6 sm:basis-[calc(50%-12px)] sm:p-8"
             >
               <div>
                 <Stars rating={r.rating} />

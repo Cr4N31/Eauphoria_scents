@@ -20,15 +20,14 @@ const navLinks = [
   { name: "Track your order", href: "/track-order" },
 ];
 
-const iconButton =
-  "relative grid size-9 place-items-center rounded-full text-[#06503A] transition hover:bg-[#06503A]/10";
-
-function Logo({ compact }) {
+function Logo({ compact, darkTheme }) {
   return (
     <Link
       to="/"
       aria-label="Eauphoria Scents home"
-      className="inline-flex shrink-0 flex-col items-center leading-none text-[#06503A]"
+      className={`inline-flex shrink-0 flex-col items-center leading-none ${
+        darkTheme ? "text-white" : "text-[#06503A]"
+      }`}
     >
       <span
         className={`relative font-serif uppercase tracking-[0.12em] transition-[font-size] duration-300 ${
@@ -53,10 +52,16 @@ function Logo({ compact }) {
 
 function Header() {
   const { pathname, search } = useLocation();
+  const darkTheme = pathname === "/track-order";
+  const headerText = darkTheme ? "text-white" : "text-[#06503A]";
+  const iconButton = `relative grid size-9 place-items-center rounded-full ${headerText} transition ${
+    darkTheme ? "hover:bg-white/10" : "hover:bg-[#06503A]/10"
+  }`;
   const navigate = useNavigate();
   const { count } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const compactLayout = darkTheme || scrolled;
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef(null);
@@ -102,15 +107,16 @@ function Header() {
   };
 
   const desktopLinkClass = (isActive) =>
-    `relative flex items-center gap-1 py-2 font-sans text-[11px] uppercase tracking-[0.18em] text-[#06503A] transition-opacity hover:opacity-70 ${
+    `relative flex items-center gap-1 py-2 font-sans text-[11px] uppercase tracking-[0.18em] ${headerText} transition-opacity hover:opacity-70 ${
       isActive
-        ? "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[#06503A]"
+        ? `after:absolute after:inset-x-0 after:bottom-0 after:h-px ${
+            darkTheme ? "after:bg-white" : "after:bg-[#06503A]"
+          }`
         : ""
     }`;
 
-  // Below lg the header always keeps the stacked layout; from lg up it
-  // collapses into a single row once scrolled.
-  const gridClass = scrolled
+  // The tracking page uses the compact desktop layout without needing to scroll.
+  const gridClass = compactLayout
     ? "py-2 md:pb-0 md:pt-4 lg:py-2 lg:[grid-template-areas:'logo_nav_search_actions']"
     : "py-3 md:pb-0 md:pt-4";
 
@@ -119,8 +125,16 @@ function Header() {
       initial={shouldReduceMotion ? false : { y: -18 }}
       animate={{ y: 0 }}
       transition={{ type: "spring", stiffness: 90, damping: 22 }}
-      className={`fixed inset-x-0 top-0 z-50 border-b border-black/5 bg-[#F9F6ED] px-4 transition-shadow duration-300 sm:px-8 lg:px-12 ${
-        scrolled ? "shadow-[0_8px_24px_-16px_rgba(6,80,58,0.35)]" : ""
+      className={`fixed inset-x-0 top-0 z-50 border-b px-4 transition-shadow duration-300 sm:px-8 lg:px-12 ${
+        darkTheme
+          ? "border-white/10 bg-[#232325]"
+          : "border-black/5 bg-[#F9F6ED]"
+      } ${
+        scrolled
+          ? darkTheme
+            ? "shadow-[0_8px_24px_-16px_rgba(0,0,0,0.8)]"
+            : "shadow-[0_8px_24px_-16px_rgba(6,80,58,0.35)]"
+          : ""
       }`}
     >
       {searchOpen ? (
@@ -132,7 +146,7 @@ function Header() {
         >
           <Search
             aria-hidden="true"
-            className="size-5 shrink-0 text-[#06503A]"
+            className={`size-5 shrink-0 ${headerText}`}
           />
           <input
             ref={inputRef}
@@ -141,11 +155,17 @@ function Header() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search for perfumes, oils, candles…"
             aria-label="Search products"
-            className="min-w-0 flex-1 bg-transparent font-sans text-base text-[#06503A] placeholder:text-[#06503A]/50 focus:outline-none md:text-lg"
+            className={`min-w-0 flex-1 bg-transparent font-sans text-base ${headerText} ${
+              darkTheme ? "placeholder:text-white/50" : "placeholder:text-[#06503A]/50"
+            } focus:outline-none md:text-lg`}
           />
           <button
             type="submit"
-            className="hidden bg-[#06503A] px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-white transition hover:opacity-90 sm:block"
+            className={`hidden px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] transition hover:opacity-90 sm:block ${
+              darkTheme
+                ? "bg-[#3dc46b] text-[#14141a]"
+                : "bg-[#06503A] text-white"
+            }`}
           >
             Search
           </button>
@@ -164,18 +184,18 @@ function Header() {
             className={`mx-auto flex max-w-7xl items-center transition-[padding] duration-300 md:grid md:grid-cols-[auto_1fr_auto_auto] md:gap-x-6 md:[grid-template-areas:'logo_._._.'_'search_._._actions'_'nav_nav_nav_nav'] ${gridClass}`}
           >
             <div className="md:[grid-area:logo]">
-              <Logo compact={scrolled} />
+              <Logo compact={compactLayout} darkTheme={darkTheme} />
             </div>
 
             <nav
               aria-label="Main navigation"
               className={`hidden md:block md:[grid-area:nav] ${
-                scrolled ? "pb-2 lg:pb-0" : "pb-2"
+                compactLayout ? "pb-2 lg:pb-0" : "pb-2"
               }`}
             >
               <ul
                 className={`flex items-center justify-center ${
-                  scrolled ? "gap-10 lg:gap-10" : "gap-10 lg:gap-16"
+                  compactLayout ? "gap-10 lg:gap-10" : "gap-10 lg:gap-16"
                 }`}
               >
                 {navLinks.map((link) => {
@@ -197,12 +217,22 @@ function Header() {
                           />
                         </Link>
                         <div className="invisible absolute left-1/2 top-full z-10 -translate-x-1/2 pt-2 opacity-0 transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                          <ul className="min-w-44 border border-black/5 bg-white py-2 shadow-[0_20px_40px_-20px_rgba(11,90,60,0.35)]">
+                          <ul
+                            className={`min-w-44 border py-2 shadow-[0_20px_40px_-20px_rgba(11,90,60,0.35)] ${
+                              darkTheme
+                                ? "border-white/10 bg-[#2b2b2e] shadow-black/40"
+                                : "border-black/5 bg-white"
+                            }`}
+                          >
                             {link.dropdown.map((item) => (
                               <li key={item.name}>
                                 <Link
                                   to={item.href}
-                                  className="block px-5 py-2 font-sans text-[11px] uppercase tracking-[0.18em] text-[#06503A] transition hover:bg-[#f8f5ea]"
+                                  className={`block px-5 py-2 font-sans text-[11px] uppercase tracking-[0.18em] transition ${
+                                    darkTheme
+                                      ? "text-white hover:bg-white/10"
+                                      : "text-[#06503A] hover:bg-[#f8f5ea]"
+                                  }`}
                                 >
                                   {item.name}
                                 </Link>
@@ -245,7 +275,13 @@ function Header() {
               <Link to="/cart" aria-label="Shopping bag" className={iconButton}>
                 <ShoppingBag className="size-[18px]" />
                 {count > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[#06503A] px-1 text-[9px] font-semibold leading-4 text-white">
+                  <span
+                    className={`absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-semibold leading-4 ${
+                      darkTheme
+                        ? "bg-[#3dc46b] text-[#14141a]"
+                        : "bg-[#06503A] text-white"
+                    }`}
+                  >
                     {count}
                   </span>
                 )}
@@ -276,7 +312,11 @@ function Header() {
             aria-label="Mobile navigation"
             aria-hidden={!menuOpen}
             inert={!menuOpen}
-            className={`absolute inset-x-3 top-[calc(100%+0.25rem)] max-h-[75vh] overflow-y-auto rounded-2xl border border-[#06503A]/15 bg-white p-2 shadow-[0_20px_50px_-20px_rgba(6,80,58,0.35)] transition duration-200 ease-out md:hidden ${
+            className={`absolute inset-x-3 top-[calc(100%+0.25rem)] max-h-[75vh] overflow-y-auto rounded-2xl border p-2 transition duration-200 ease-out md:hidden ${
+              darkTheme
+                ? "border-white/10 bg-[#2b2b2e] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)]"
+                : "border-[#06503A]/15 bg-white shadow-[0_20px_50px_-20px_rgba(6,80,58,0.35)]"
+            } ${
               menuOpen
                 ? "translate-y-0 opacity-100"
                 : "pointer-events-none -translate-y-2 opacity-0"
@@ -291,22 +331,34 @@ function Header() {
                       to={link.href}
                       aria-current={isActive ? "page" : undefined}
                       onClick={() => setMenuOpen(false)}
-                      className={`block rounded-xl px-4 py-3 font-sans text-xs uppercase tracking-[0.18em] text-[#06503A] ${
+                      className={`block rounded-xl px-4 py-3 font-sans text-xs uppercase tracking-[0.18em] ${
                         isActive
-                          ? "bg-[#06503A] font-semibold text-white"
-                          : "hover:bg-[#06503A]/10"
+                          ? darkTheme
+                            ? "bg-[#3dc46b] font-semibold text-[#14141a]"
+                            : "bg-[#06503A] font-semibold text-white"
+                          : darkTheme
+                            ? "text-white hover:bg-white/10"
+                            : "text-[#06503A] hover:bg-[#06503A]/10"
                       }`}
                     >
                       {link.name}
                     </Link>
                     {link.dropdown && (
-                      <ul className="mb-1 ml-4 border-l border-[#06503A]/15 pl-2">
+                      <ul
+                        className={`mb-1 ml-4 border-l pl-2 ${
+                          darkTheme ? "border-white/15" : "border-[#06503A]/15"
+                        }`}
+                      >
                         {link.dropdown.map((item) => (
                           <li key={item.name}>
                             <Link
                               to={item.href}
                               onClick={() => setMenuOpen(false)}
-                              className="block rounded-lg px-3 py-2 font-sans text-xs text-[#06503A]/80 hover:bg-[#06503A]/10"
+                              className={`block rounded-lg px-3 py-2 font-sans text-xs ${
+                                darkTheme
+                                  ? "text-white/80 hover:bg-white/10"
+                                  : "text-[#06503A]/80 hover:bg-[#06503A]/10"
+                              }`}
                             >
                               {item.name}
                             </Link>

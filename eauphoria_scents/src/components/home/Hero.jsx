@@ -33,7 +33,7 @@ function Hero() {
         </div>
       </div>
 
-      <div className="hidden md:block absolute inset-0">
+      <div className="block absolute inset-0">
         <img
           className="w-full h-full object-contain"
           src="/background/perfume-bg-landscape.png"
