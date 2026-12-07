@@ -39,6 +39,7 @@ function Logo({ compact, darkTheme }) {
           ®
         </sup>
       </span>
+
       <span
         className={`overflow-hidden font-sans text-[10px] uppercase tracking-[0.3em] transition-[max-height,opacity] duration-300 ${
           compact ? "max-h-0 opacity-0" : "max-h-5 pt-1 opacity-100"
@@ -52,29 +53,43 @@ function Logo({ compact, darkTheme }) {
 
 function Header() {
   const { pathname, search } = useLocation();
-  const darkTheme = pathname === "/track-order";
-  const headerText = darkTheme ? "text-white" : "text-[#06503A]";
-  const iconButton = `relative grid size-9 place-items-center rounded-full ${headerText} transition ${
-    darkTheme ? "hover:bg-white/10" : "hover:bg-[#06503A]/10"
-  }`;
   const navigate = useNavigate();
   const { count } = useCart();
+
+  const darkTheme = pathname === "/track-order";
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const compactLayout = darkTheme || scrolled;
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+
   const inputRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
 
-  // Two thresholds (60 down, 10 up) so the header doesn't flicker near the edge.
+  // Transparent only at the top of the homepage.
+  const transparentAtTop = pathname === "/" && !scrolled && !searchOpen;
+
+  const compactLayout = darkTheme || scrolled;
+
+  const headerText = darkTheme ? "text-white" : "text-[#06503A]";
+
+  const iconButton = `relative grid size-9 place-items-center rounded-full ${headerText} transition ${
+    darkTheme ? "hover:bg-white/10" : "hover:bg-[#06503A]/10"
+  }`;
+
+  // Scroll detection with hysteresis to prevent flickering.
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
+
       setScrolled((prev) => (y > 60 ? true : y < 10 ? false : prev));
     };
+
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+
+    window.addEventListener("scroll", onScroll, {
+      passive: true,
+    });
+
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
@@ -94,8 +109,11 @@ function Header() {
 
   const handleSearch = (e) => {
     e.preventDefault();
+
     const q = query.trim();
+
     if (!q) return;
+
     navigate(`/shop?search=${encodeURIComponent(q)}`);
     closeSearch();
   };
@@ -103,6 +121,7 @@ function Header() {
   const linkIsActive = (link) => {
     if (link.exact) return pathname === link.href && !search;
     if (link.href === "/shop") return pathname.startsWith("/shop");
+
     return pathname === link.href;
   };
 
@@ -115,7 +134,6 @@ function Header() {
         : ""
     }`;
 
-  // The tracking page uses the compact desktop layout without needing to scroll.
   const gridClass = compactLayout
     ? "py-2 md:pb-0 md:pt-4 lg:py-2 lg:[grid-template-areas:'logo_nav_search_actions']"
     : "py-3 md:pb-0 md:pt-4";
@@ -125,10 +143,12 @@ function Header() {
       initial={shouldReduceMotion ? false : { y: -18 }}
       animate={{ y: 0 }}
       transition={{ type: "spring", stiffness: 90, damping: 22 }}
-      className={`fixed inset-x-0 top-0 z-50 border-b px-4 transition-shadow duration-300 sm:px-8 lg:px-12 ${
+      className={`fixed inset-x-0 top-0 z-50 border-b px-4 transition-all duration-300 sm:px-8 lg:px-12 ${
         darkTheme
           ? "border-white/10 bg-[#232325]"
-          : "border-black/5 bg-[#F9F6ED]"
+          : transparentAtTop
+            ? "border-transparent bg-transparent"
+            : "border-black/5 bg-[#F9F6ED]"
       } ${
         scrolled
           ? darkTheme
@@ -148,6 +168,7 @@ function Header() {
             aria-hidden="true"
             className={`size-5 shrink-0 ${headerText}`}
           />
+
           <input
             ref={inputRef}
             type="search"
@@ -156,9 +177,12 @@ function Header() {
             placeholder="Search for perfumes, oils, candles…"
             aria-label="Search products"
             className={`min-w-0 flex-1 bg-transparent font-sans text-base ${headerText} ${
-              darkTheme ? "placeholder:text-white/50" : "placeholder:text-[#06503A]/50"
+              darkTheme
+                ? "placeholder:text-white/50"
+                : "placeholder:text-[#06503A]/50"
             } focus:outline-none md:text-lg`}
           />
+
           <button
             type="submit"
             className={`hidden px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] transition hover:opacity-90 sm:block ${
@@ -169,6 +193,7 @@ function Header() {
           >
             Search
           </button>
+
           <button
             type="button"
             aria-label="Close search"
@@ -187,6 +212,7 @@ function Header() {
               <Logo compact={compactLayout} darkTheme={darkTheme} />
             </div>
 
+            {/* Desktop Navigation */}
             <nav
               aria-label="Main navigation"
               className={`hidden md:block md:[grid-area:nav] ${
@@ -211,11 +237,13 @@ function Header() {
                           className={desktopLinkClass(isActive)}
                         >
                           {link.name}
+
                           <ChevronDown
                             aria-hidden="true"
                             className="size-3 transition-transform group-hover:rotate-180 group-focus-within:rotate-180"
                           />
                         </Link>
+
                         <div className="invisible absolute left-1/2 top-full z-10 -translate-x-1/2 pt-2 opacity-0 transition duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                           <ul
                             className={`min-w-44 border py-2 shadow-[0_20px_40px_-20px_rgba(11,90,60,0.35)] ${
@@ -259,6 +287,7 @@ function Header() {
               </ul>
             </nav>
 
+            {/* Search */}
             <button
               type="button"
               aria-label="Search"
@@ -268,12 +297,15 @@ function Header() {
               <Search className="size-[18px]" />
             </button>
 
+            {/* Actions */}
             <div className="flex items-center gap-1 md:[grid-area:actions]">
               <Link to="/wishlist" aria-label="Wishlist" className={iconButton}>
                 <Heart className="size-[18px] fill-red-500 text-red-500" />
               </Link>
+
               <Link to="/cart" aria-label="Shopping bag" className={iconButton}>
                 <ShoppingBag className="size-[18px]" />
+
                 {count > 0 && (
                   <span
                     className={`absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-semibold leading-4 ${
@@ -288,6 +320,7 @@ function Header() {
               </Link>
             </div>
 
+            {/* Mobile Menu Toggle */}
             <button
               type="button"
               aria-label={
@@ -306,7 +339,7 @@ function Header() {
             </button>
           </div>
 
-          {/* Mobile menu */}
+          {/* Mobile Menu */}
           <nav
             id="mobile-navigation"
             aria-label="Mobile navigation"
@@ -325,6 +358,7 @@ function Header() {
             <ul className="space-y-1">
               {navLinks.map((link) => {
                 const isActive = linkIsActive(link);
+
                 return (
                   <li key={link.name}>
                     <Link
@@ -343,6 +377,7 @@ function Header() {
                     >
                       {link.name}
                     </Link>
+
                     {link.dropdown && (
                       <ul
                         className={`mb-1 ml-4 border-l pl-2 ${
@@ -374,7 +409,7 @@ function Header() {
         </>
       )}
 
-      {/* Dims the page while search is open; click to dismiss */}
+      {/* Search Overlay */}
       {searchOpen && (
         <div
           aria-hidden="true"
