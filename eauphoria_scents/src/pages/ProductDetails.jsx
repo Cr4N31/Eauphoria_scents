@@ -61,7 +61,7 @@ function ProductDetails() {
             <img
               src={product.image}
               alt={product.name}
-              className="aspect-square size-full object-contain"
+              className="aspect-square size-full object-cover"
             />
           </div>
 
