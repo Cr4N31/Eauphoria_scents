@@ -29,19 +29,19 @@ function Hero() {
         {/* Headline + annotation */}
         <div className="relative mt-6">
           <h1 className="font-serif text-[clamp(3.25rem,9vw,8rem)] font-normal uppercase leading-[0.95] tracking-tight text-[#06503A]">
-            Luxury Scents
+            Home Of Luxury Scents
           </h1>
 
           {/* Top right handwritten note */}
-          <div className="pointer-events-none absolute -right-2 -top-8 hidden rotate-[-4deg] md:-right-24 md:block">
-            <span className="block font-script text-2xl leading-none text-[#B99564]">
+          <div className="pointer-events-none absolute right-0 -top-16 block rotate-[-4deg] md:-top-8 md:right-8">
+            <span className="block font-script text-lg leading-none text-[#B99564] md:text-2xl">
               Made to be
               <br />
               noticed
             </span>
             <svg
               viewBox="0 0 80 50"
-              className="ml-4 mt-1 h-10 w-16 text-[#B99564]"
+              className="ml-1 mt-1 h-6 w-12 text-[#B99564] md:ml-4 md:h-10 md:w-16"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.5"
@@ -103,13 +103,13 @@ function Hero() {
       <div className="relative mx-auto mt-12 flex max-w-[1500px] flex-col items-center gap-5 px-6 pb-20">
         <div className="relative">
           {/* Handwritten note on the left of the button */}
-          <div className="pointer-events-none absolute -left-32 -top-6 hidden -rotate-6 md:block">
-            <span className="block font-script text-2xl leading-none text-[#B99564]">
+          <div className="pointer-events-none absolute -left-4 -top-12 block -rotate-6 md:-left-32 md:-top-6">
+            <span className="block font-script text-lg leading-none text-[#B99564] md:text-2xl">
               Find yours
             </span>
             <svg
               viewBox="0 0 70 40"
-              className="ml-6 h-8 w-14 text-[#B99564]"
+              className="ml-2 h-6 w-10 text-[#B99564] md:ml-6 md:h-8 md:w-14"
               fill="none"
               stroke="currentColor"
               strokeWidth="1.5"
