@@ -8,8 +8,8 @@ const columns = [
     title: "Quick link",
     links: [
       { name: "Shop", href: "/shop" },
-      { name: "How to buy", href: "/how-to-buy" },
-      { name: "Payment", href: "/payment" },
+      { name: "Cart", href: "/cart" },
+      { name: "Guide", href: "/guide" },
     ],
   },
   {
