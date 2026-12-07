@@ -1,95 +1,143 @@
+const CARDS = [
+  {
+    label: "Oil perfumes",
+    src: "/assets/img/oil-perfume-hero.jfif",
+    href: "/shop",
+  },
+  {
+    label: "Diffusers",
+    src: "/assets/img/diffusers-hero.jfif",
+    href: "/shop",
+  },
+  {
+    label: "Humidifiers",
+    src: "/assets/img/humidifier-hero.jfif",
+    href: "/shop",
+  },
+
+  { label: "Perfumes", src: "/assets/img/gift.jpg", href: "/shop" },
+  { label: "Candles", src: "/assets/img/scented-candles.jfif", href: "/shop" },
+];
+
+const CENTER = (CARDS.length - 1) / 2;
+
 function Hero() {
   return (
-    <section className="relative isolate mx-auto min-h-[70vh] md:min-h-[115vh] flex items-center overflow-hidden bg-[#F8F0E4] px-6 md:px-16 py-16">
-      {/* Background visual */}
-      <div
-        className="
-        absolute inset-x-0 bottom-0
-        h-[48%]
-        sm:h-[55%]
-        md:inset-0 md:h-full
-        z-0 pointer-events-none
-      "
-      >
-        <img
-          className="
-            w-full h-full
-            object-contain
-            object-center
-            md:object-cover md:object-center
-          "
-          src="/background/bg.png"
-          alt=""
-          aria-hidden="true"
-        />
-      </div>
-
-      {/* Soft overlay for text readability */}
-      <div
-        className="
-        absolute inset-0 z-[1]
-        bg-gradient-to-b
-        from-[#F8F0E4]
-        via-[#F8F0E4]/95
-        via-55%
-        to-[#F8F0E4]/10
-        md:bg-gradient-to-r
-        md:from-[#F8F0E4]/70
-        md:via-[#F8F0E4]/30
-        md:to-transparent
-        pointer-events-none
-      "
-      />
-
-      {/* Hero content */}
-      <div
-        className="
-        relative mt-16 md:0 z-10
-        flex flex-col gap-4
-        max-w-4xl
-        w-full
-        self-start
-        md:self-auto
-      "
-      >
-        <div className="flex flex-col gap-4">
-          <span className="text-xl font-script md:text-4xl text-[#B99564] font-medium">
-            The Eauphoria Edit
-          </span>
-
-          <h1 className="text-5xl uppercase md:text-[clamp(3rem,5.5vw,5.5rem)] leading-[1] text-[#06503A]">
-            <span className="font-serif font-normal">
-              Home of Luxury in
-              <br />
-              <span className="text-[#B99564]">scent.</span>
-            </span>
+    <section className="relative isolate overflow-hidden bg-[#F8F0E4]">
+      {/* Adjust pt-* to match your shortened header */}
+      <div className="mx-auto flex max-w-[1500px] flex-col items-center px-6 pb-16 pt-28 text-center md:pt-32">
+        {/* Headline + annotation */}
+        <div className="relative mt-6">
+          <h1 className="font-serif text-[clamp(3.25rem,9vw,8rem)] font-normal uppercase leading-[0.95] tracking-tight text-[#06503A]">
+            Luxury Scents
           </h1>
 
-          <p className="text-sm md:text-lg leading-relaxed text-[#34312B] max-w-3xl">
-            <span className="font-sans font-normal">
-              We sell all types of scents across Africa. From Nigeria to Egypt
-              to Bali.
-              <br className="hidden md:block" />
-              Crafted for those who prefer to be seen.
+          {/* Top right handwritten note */}
+          <div className="pointer-events-none absolute -right-2 -top-8 hidden rotate-[-4deg] md:-right-24 md:block">
+            <span className="block font-script text-2xl leading-none text-[#B99564]">
+              Made to be
+              <br />
+              noticed
             </span>
-          </p>
+            <svg
+              viewBox="0 0 80 50"
+              className="ml-4 mt-1 h-10 w-16 text-[#B99564]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6 C 30 4, 62 14, 66 40" />
+              <path d="M58 34 L66 42 L72 32" />
+            </svg>
+          </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <p className="mt-6 max-w-xl font-sans text-sm leading-relaxed text-[#34312B] md:text-base">
+          We sell all types of scents across Africa. From Nigeria to Egypt to
+          Bali. Crafted for those who prefer to be seen.
+        </p>
+      </div>
+
+      {/* Tilted card strip, bleeds off both edges */}
+      <div
+        role="region"
+        aria-label="Shop scent categories"
+        tabIndex={0}
+        className="flex snap-x snap-mandatory justify-start gap-3 overflow-x-auto px-6 pb-3 [perspective:1400px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:snap-none md:justify-center md:gap-4 md:overflow-visible md:px-0"
+        style={{ scrollPaddingInline: "1.5rem" }}
+      >
+        {CARDS.map((card, i) => {
+          const offset = i - CENTER; // negative on the left, positive on the right
+          const tilt = offset * 11; // degrees
+          const scale = 1 - Math.abs(offset) * 0.05;
+          const lift = Math.abs(offset) * 14; // outer cards sit a little lower
+
+          return (
+            <a
+              key={card.label}
+              href={card.href}
+              style={{
+                "--ry": `${tilt}deg`,
+                "--s": scale,
+                "--y": `${lift}px`,
+              }}
+              className="group relative aspect-[3/4] w-[72vw] max-w-[340px] shrink-0 snap-center overflow-hidden rounded-3xl bg-[#EADBC6] shadow-[0_20px_40px_-20px_rgba(6,80,58,0.35)] transition-transform duration-500 ease-out [transform:translateY(0)_rotateY(0deg)_scale(1)] md:w-[15vw] md:max-w-[240px] md:[transform:translateY(var(--y))_rotateY(var(--ry))_scale(var(--s))] md:hover:[transform:translateY(-8px)_rotateY(0deg)_scale(1.04)]"
+            >
+              <img
+                src={card.src}
+                alt={card.label}
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
+              <span className="absolute bottom-3 left-4 text-[10px] uppercase tracking-[0.22em] text-white/90">
+                {card.label}
+              </span>
+            </a>
+          );
+        })}
+      </div>
+
+      {/* CTA + annotation */}
+      <div className="relative mx-auto mt-12 flex max-w-[1500px] flex-col items-center gap-5 px-6 pb-20">
+        <div className="relative">
+          {/* Handwritten note on the left of the button */}
+          <div className="pointer-events-none absolute -left-32 -top-6 hidden -rotate-6 md:block">
+            <span className="block font-script text-2xl leading-none text-[#B99564]">
+              Find yours
+            </span>
+            <svg
+              viewBox="0 0 70 40"
+              className="ml-6 h-8 w-14 text-[#B99564]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 4 C 20 30, 40 34, 62 28" />
+              <path d="M54 22 L63 28 L53 35" />
+            </svg>
+          </div>
+
           <a
-            className="bg-[#06503A] rounded-full hover:bg-[#043D2C] transition-all duration-300 text-white px-8 py-3.5 text-center"
             href="/shop"
+            className="block rounded-full border border-dashed border-[#B99564] p-1.5"
           >
-            Shop Now →
-          </a>
-
-          <a
-            className="text-[#06503A] border-b border-[#06503A] pb-1 w-fit hover:opacity-70 transition-all"
-            href="/collections"
-          >
-            Explore Collections
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#06503A] px-9 py-3.5 text-white transition-all duration-300 hover:bg-[#043D2C]">
+              Shop now
+              <span aria-hidden="true">→</span>
+            </span>
           </a>
         </div>
+
+        <a
+          href="/collections"
+          className="border-b border-[#06503A] pb-1 text-sm text-[#06503A] transition-all hover:opacity-70"
+        >
+          Explore Collections
+        </a>
       </div>
     </section>
   );

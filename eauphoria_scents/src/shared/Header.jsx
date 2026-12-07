@@ -134,10 +134,6 @@ function Header() {
         : ""
     }`;
 
-  const gridClass = compactLayout
-    ? "py-2 md:pb-0 md:pt-4 lg:py-2 lg:[grid-template-areas:'logo_nav_search_actions']"
-    : "py-3 md:pb-0 md:pt-4";
-
   return (
     <Motion.header
       initial={shouldReduceMotion ? false : { y: -18 }}
@@ -162,7 +158,7 @@ function Header() {
           role="search"
           onSubmit={handleSearch}
           onKeyDown={(e) => e.key === "Escape" && closeSearch()}
-          className="mx-auto flex max-w-7xl items-center gap-3 py-3 md:py-5"
+          className="mx-auto flex max-w-7xl items-center gap-3 py-2 md:py-3"
         >
           <Search
             aria-hidden="true"
@@ -206,23 +202,19 @@ function Header() {
       ) : (
         <>
           <div
-            className={`mx-auto flex max-w-7xl items-center transition-[padding] duration-300 md:grid md:grid-cols-[auto_1fr_auto_auto] md:gap-x-6 md:[grid-template-areas:'logo_._._.'_'search_._._actions'_'nav_nav_nav_nav'] ${gridClass}`}
+            className="mx-auto flex max-w-7xl items-center gap-1 py-2 transition-[padding] duration-300 lg:grid lg:grid-cols-[auto_1fr_auto_auto] lg:gap-x-5 lg:[grid-template-areas:'logo_nav_search_actions']"
           >
-            <div className="md:[grid-area:logo]">
+            <div className="lg:[grid-area:logo]">
               <Logo compact={compactLayout} darkTheme={darkTheme} />
             </div>
 
             {/* Desktop Navigation */}
             <nav
               aria-label="Main navigation"
-              className={`hidden md:block md:[grid-area:nav] ${
-                compactLayout ? "pb-2 lg:pb-0" : "pb-2"
-              }`}
+              className="hidden lg:block lg:[grid-area:nav]"
             >
               <ul
-                className={`flex items-center justify-center ${
-                  compactLayout ? "gap-10 lg:gap-10" : "gap-10 lg:gap-16"
-                }`}
+                className="flex items-center justify-center gap-6 xl:gap-10"
               >
                 {navLinks.map((link) => {
                   const isActive = linkIsActive(link);
@@ -292,13 +284,13 @@ function Header() {
               type="button"
               aria-label="Search"
               onClick={openSearch}
-              className={`${iconButton} max-md:ml-auto md:[grid-area:search]`}
+              className={`${iconButton} ml-auto lg:ml-0 lg:[grid-area:search]`}
             >
               <Search className="size-[18px]" />
             </button>
 
             {/* Actions */}
-            <div className="flex items-center gap-1 md:[grid-area:actions]">
+            <div className="flex items-center gap-1 lg:[grid-area:actions]">
               <Link
                 to="/wishlist"
                 aria-label={`Wishlist${wishlist.length > 0 ? ` (${wishlist.length})` : ""}`}
@@ -345,7 +337,7 @@ function Header() {
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               onClick={() => setMenuOpen((open) => !open)}
-              className={`${iconButton} md:hidden`}
+              className={`${iconButton} lg:hidden`}
             >
               {menuOpen ? (
                 <X className="size-5" />
@@ -361,7 +353,7 @@ function Header() {
             aria-label="Mobile navigation"
             aria-hidden={!menuOpen}
             inert={!menuOpen}
-            className={`absolute inset-x-3 top-[calc(100%+0.25rem)] max-h-[75vh] overflow-y-auto rounded-2xl border p-2 transition duration-200 ease-out md:hidden ${
+            className={`absolute inset-x-3 top-[calc(100%+0.25rem)] max-h-[75vh] overflow-y-auto rounded-2xl border p-2 transition duration-200 ease-out lg:hidden ${
               darkTheme
                 ? "border-white/10 bg-[#2b2b2e] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)]"
                 : "border-[#06503A]/15 bg-white shadow-[0_20px_50px_-20px_rgba(6,80,58,0.35)]"
