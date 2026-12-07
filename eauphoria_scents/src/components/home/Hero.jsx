@@ -1,10 +1,23 @@
 function Hero() {
   return (
-    <section className="relative isolate mx-auto min-h-[70svh] md:min-h-[115vh] flex items-center overflow-hidden bg-[#F8F0E4] px-6 md:px-16 py-16">
+    <section className="relative isolate mx-auto min-h-[70vh] md:min-h-[115vh] flex items-center overflow-hidden bg-[#F8F0E4] px-6 md:px-16 py-16">
       {/* Background visual */}
-      <div className="absolute inset-x-0 bottom-0 h-[55%] md:inset-0 md:h-full z-0 pointer-events-none">
+      <div
+        className="
+        absolute inset-x-0 bottom-0
+        h-[48%]
+        sm:h-[55%]
+        md:inset-0 md:h-full
+        z-0 pointer-events-none
+      "
+      >
         <img
-          className="w-full h-full object-contain object-right-bottom md:object-cover md:object-center"
+          className="
+            w-full h-full
+            object-contain
+            object-center
+            md:object-cover md:object-center
+          "
           src="/background/bg.png"
           alt=""
           aria-hidden="true"
@@ -12,15 +25,39 @@ function Hero() {
       </div>
 
       {/* Soft overlay for text readability */}
-      <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#F8F0E4] via-[#F8F0E4]/40 to-transparent pointer-events-none" />
+      <div
+        className="
+        absolute inset-0 z-[1]
+        bg-gradient-to-b
+        from-[#F8F0E4]
+        via-[#F8F0E4]/95
+        via-55%
+        to-[#F8F0E4]/10
+        md:bg-gradient-to-r
+        md:from-[#F8F0E4]/70
+        md:via-[#F8F0E4]/30
+        md:to-transparent
+        pointer-events-none
+      "
+      />
+
       {/* Hero content */}
-      <div className="relative z-10 flex flex-col gap-4 max-w-4xl">
+      <div
+        className="
+        relative mt-16 md:0 z-10
+        flex flex-col gap-4
+        max-w-4xl
+        w-full
+        self-start
+        md:self-auto
+      "
+      >
         <div className="flex flex-col gap-4">
-          <span className="text-xs font-script md:text-4xl text-[#B99564] font-medium">
+          <span className="text-xl font-script md:text-4xl text-[#B99564] font-medium">
             The Eauphoria Edit
           </span>
 
-          <h1 className="text-4xl uppercase sm:text-5xl md:text-[clamp(3rem,5.5vw,5.5rem)] leading-[1] text-[#06503A]">
+          <h1 className="text-5xl uppercase md:text-[clamp(3rem,5.5vw,5.5rem)] leading-[1] text-[#06503A]">
             <span className="font-serif font-normal">
               Home of Luxury in
               <br />
