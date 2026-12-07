@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Heart } from "lucide-react";
+import { Link } from "react-router";
 import { shop } from "../../data/shop";
 import { useCart } from "../../context/CartContext";
 
@@ -14,12 +14,18 @@ function ProductCard({ product, isWished, onToggleWish, onAddToCart }) {
   return (
     <article className="group flex flex-col">
       <div className="relative aspect-square overflow-hidden bg-[#f8f5ea]">
-        <img
-          src={image}
-          alt={name}
-          loading="lazy"
-          className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
+        <Link
+          to={`/product/${product.id}`}
+          aria-label={`View ${name}`}
+          className="absolute inset-0"
+        >
+          <img
+            src={image}
+            alt={name}
+            loading="lazy"
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </Link>
 
         {status[0] && (
           <span className="absolute bottom-3 left-3 rounded-full bg-[#1a1a1a] px-3 py-1 font-sans text-[10px] font-semibold uppercase tracking-wide text-white">
@@ -49,7 +55,11 @@ function ProductCard({ product, isWished, onToggleWish, onAddToCart }) {
         <p className="font-sans text-[10px] uppercase tracking-[0.16em] text-[#06503A]">
           {category}
         </p>
-        <h3 className="font-sans text-sm font-medium text-[#06503A]">{name}</h3>
+        <h3 className="font-sans text-sm font-medium text-[#06503A]">
+          <Link to={`/product/${product.id}`} className="hover:underline">
+            {name}
+          </Link>
+        </h3>
         <p className="line-clamp-2 min-h-8 font-sans text-xs leading-relaxed text-neutral-600">
           {description}
         </p>
@@ -68,16 +78,7 @@ function ProductCard({ product, isWished, onToggleWish, onAddToCart }) {
 }
 
 function FeaturedProducts() {
-  const [wishlist, setWishlist] = useState(() => new Set());
-  const { addItem } = useCart();
-
-  const toggleWish = (id) =>
-    setWishlist((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const { addItem, wishlist, toggleWishlist } = useCart();
 
   return (
     <section className="relative isolate overflow-hidden bg-[#F9F6ED] px-4 py-8 sm:px-8 sm:py-10">
@@ -98,8 +99,8 @@ function FeaturedProducts() {
           <ProductCard
             key={product.id}
             product={product}
-            isWished={wishlist.has(product.id)}
-            onToggleWish={() => toggleWish(product.id)}
+            isWished={wishlist.some((item) => item.id === product.id)}
+            onToggleWish={() => toggleWishlist(product)}
             onAddToCart={() => addItem(product)}
           />
         ))}

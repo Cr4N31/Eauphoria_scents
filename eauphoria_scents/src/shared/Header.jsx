@@ -54,7 +54,7 @@ function Logo({ compact, darkTheme }) {
 function Header() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { count } = useCart();
+  const { count, wishlist } = useCart();
 
   const darkTheme = pathname === "/track-order";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -299,8 +299,24 @@ function Header() {
 
             {/* Actions */}
             <div className="flex items-center gap-1 md:[grid-area:actions]">
-              <Link to="/wishlist" aria-label="Wishlist" className={iconButton}>
+              <Link
+                to="/wishlist"
+                aria-label={`Wishlist${wishlist.length > 0 ? ` (${wishlist.length})` : ""}`}
+                className={iconButton}
+              >
                 <Heart className="size-[18px] fill-red-500 text-red-500" />
+                {wishlist.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full px-1 text-[9px] font-semibold leading-4 ${
+                      darkTheme
+                        ? "bg-[#3dc46b] text-[#14141a]"
+                        : "bg-[#06503A] text-white"
+                    }`}
+                  >
+                    {wishlist.length}
+                  </span>
+                )}
               </Link>
 
               <Link to="/cart" aria-label="Shopping bag" className={iconButton}>

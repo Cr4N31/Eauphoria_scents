@@ -31,12 +31,11 @@ export default function ProductGrid({ products }) {
 }
 
 function ProductCard({ product, index }) {
-  const [saved, setSaved] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const imageRef = useRef(null);
-  const { addItem } = useCart();
+  const { addItem, wishlist, toggleWishlist } = useCart();
   const navigate = useNavigate();
-  const categoryUrl = `/shop?category=${product.category.toLowerCase().replaceAll(" ", "-")}`;
+  const saved = wishlist.some((item) => item.id === product.id);
 
   useEffect(() => {
     if (imageRef.current?.complete) setImageLoaded(true);
@@ -50,7 +49,7 @@ function ProductCard({ product, index }) {
     >
       <div className="relative isolate aspect-[4/5] overflow-hidden rounded-2xl bg-[linear-gradient(145deg,#211a14_0%,#57402e_58%,#06503A_100%)] shadow-[0_14px_32px_-18px_rgba(6,80,58,0.55)] sm:rounded-[1.35rem]">
         <Link
-          to={categoryUrl}
+          to={`/product/${product.id}`}
           aria-label={`View ${product.name}`}
           className="absolute inset-0 flex items-center justify-center"
         >
@@ -83,7 +82,7 @@ function ProductCard({ product, index }) {
             aria-label={
               saved ? `Unsave ${product.name}` : `Save ${product.name}`
             }
-            onClick={() => setSaved((value) => !value)}
+            onClick={() => toggleWishlist(product)}
             className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-red-600 shadow transition hover:scale-105 sm:size-9"
           >
             <Heart

@@ -8,6 +8,8 @@ import Footer from "./shared/Footer";
 import { Routes, Route } from "react-router";
 import { CartProvider } from "./context/CartContext";
 import Cart from "./pages/Cart";
+import Wishlist from "./pages/Wishlist";
+import ProductDetails from "./pages/ProductDetails";
 import { useLocation } from "react-router";
 import { useLayoutEffect, useState } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
@@ -80,7 +82,10 @@ function App() {
       return current;
     });
   };
-  const showSiteChrome = transition.pageLocation.pathname !== "/cart";
+  const pagePath = transition.pageLocation.pathname;
+  const showSiteChrome =
+    !["/cart", "/wishlist"].includes(pagePath) &&
+    !pagePath.startsWith("/product/");
 
   return (
     <CartProvider>
@@ -91,6 +96,8 @@ function App() {
           <Route path="/shop" element={<Shop />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/product/:productId" element={<ProductDetails />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/track-order" element={<TrackOrder />} />
         </Routes>

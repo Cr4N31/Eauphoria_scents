@@ -2,10 +2,11 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 const CartContext = createContext(null);
 const STORAGE_KEY = "eauphoria-cart";
+const WISHLIST_STORAGE_KEY = "eauphoria-wishlist";
 
-function readCart() {
+function readStorage(key) {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const stored = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(stored) ? stored : [];
   } catch {
     return [];
@@ -13,12 +14,30 @@ function readCart() {
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(readCart);
+  const [items, setItems] = useState(() => readStorage(STORAGE_KEY));
+  const [wishlist, setWishlist] = useState(() =>
+    readStorage(WISHLIST_STORAGE_KEY),
+  );
   useEffect(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(items)), [items]);
+  useEffect(
+    () => localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist)),
+    [wishlist],
+  );
 
   const value = useMemo(() => ({
     items,
+    wishlist,
     count: items.reduce((total, item) => total + item.quantity, 0),
+    toggleWishlist(product) {
+      setWishlist((current) =>
+        current.some((item) => item.id === product.id)
+          ? current.filter((item) => item.id !== product.id)
+          : [...current, product],
+      );
+    },
+    removeFromWishlist(id) {
+      setWishlist((current) => current.filter((item) => item.id !== id));
+    },
     addItem(product) {
       setItems((current) => {
         const found = current.find((item) => item.id === product.id);
@@ -36,7 +55,7 @@ export function CartProvider({ children }) {
     clearCart() {
       setItems([]);
     },
-  }), [items]);
+  }), [items, wishlist]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
