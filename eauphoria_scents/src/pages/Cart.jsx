@@ -49,7 +49,7 @@ function Cart() {
               <div className="mt-3 flex justify-between text-xs text-white/45"><span>Delivery</span><span>Calculated later</span></div>
               <div className="my-5 border-t border-white/10" />
               <div className="flex justify-between font-medium"><span>Total</span><span className="text-[#E0B790]">{formatPrice(subtotal)}</span></div>
-              <button type="button" disabled className="mt-6 w-full cursor-not-allowed rounded-full bg-white/10 px-5 py-3 text-sm text-white/40">Checkout coming soon</button>
+              <Link to="/checkout" className="mt-6 inline-flex w-full justify-center rounded-full bg-[#06503A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90">Continue to checkout</Link>
               <p className="mt-3 text-center text-[10px] leading-relaxed text-white/35">Your selected fragrances are saved in this browser.</p>
             </FlowSection>
           </FlowSection>

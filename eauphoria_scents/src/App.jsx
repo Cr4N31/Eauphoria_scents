@@ -10,6 +10,7 @@ import { CartProvider } from "./context/CartContext";
 import Cart from "./pages/Cart";
 import Wishlist from "./pages/Wishlist";
 import ProductDetails from "./pages/ProductDetails";
+import Checkout from "./pages/Checkout";
 import { useLocation } from "react-router";
 import { useLayoutEffect, useState } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
@@ -84,7 +85,7 @@ function App() {
   };
   const pagePath = transition.pageLocation.pathname;
   const showSiteChrome =
-    !["/cart", "/wishlist"].includes(pagePath) &&
+    !["/cart", "/wishlist", "/checkout"].includes(pagePath) &&
     !pagePath.startsWith("/product/");
 
   return (
@@ -97,6 +98,7 @@ function App() {
           <Route path="/guide" element={<Guide />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/checkout" element={<Checkout />} />
           <Route path="/product/:productId" element={<ProductDetails />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/track-order" element={<TrackOrder />} />
