@@ -55,8 +55,7 @@ function Hero() {
         </div>
 
         <p className="mt-6 max-w-xl font-sans text-sm leading-relaxed text-[#34312B] md:text-base">
-          We sell all types of scents across Africa. From Nigeria to Egypt to
-          Bali. Crafted for those who prefer to be seen.
+          We sell all types of scents. Crafted for those who prefer to be seen.
         </p>
       </div>
 
