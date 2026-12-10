@@ -1,5 +1,6 @@
 import GuideHero from "../components/guide/GuideHero";
 import FragranceNotes from "../components/guide/FragranceNotes";
+import VideoJournal from "../components/guide/VideoJournal";
 import { guideSections } from "../components/guide/guideData";
 
 function Guide() {
@@ -40,6 +41,8 @@ function Guide() {
           </div>
         </div>
       </section>
+
+      <VideoJournal />
     </main>
   );
 }

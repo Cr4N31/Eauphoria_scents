@@ -96,7 +96,10 @@ function ProductCard({ product, index }) {
       <div className="mt-2.5 flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => { addItem(product); navigate("/cart"); }}
+          onClick={() => {
+            addItem(product);
+            navigate("/cart");
+          }}
           className="inline-flex min-w-0 items-center justify-between gap-3 rounded-full bg-white px-3 py-1.5 font-sans text-[10px] font-semibold text-[#06503A] shadow-sm transition hover:bg-[#06503A] hover:text-white md:px-4 md:text-sm"
         >
           Buy now
@@ -104,7 +107,7 @@ function ProductCard({ product, index }) {
             <ShoppingCart aria-hidden="true" className="size-2.5" />
           </span>
         </button>
-        <span className="shrink-0 rounded-full border border-[#d6d4ce] bg-[#e9e7e1] px-2.5 py-1.5 font-sans text-[9px] text-[#51514b] sm:px-3 sm:text-[10px]">
+        <span className="shrink-0 rounded-full border border-[#d6d4ce] bg-[#e9e7e1] px-2.5 py-1.5 font-sans md:text-[13px] text-[#51514b] sm:px-3 text-[10px]">
           {formatPrice(product.price)}
         </span>
       </div>
