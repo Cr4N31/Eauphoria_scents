@@ -1,32 +1,5 @@
 import { useRef } from "react";
-
-const reviews = [
-  {
-    name: "Tanvisha Gupta",
-    avatar: "/images/reviews/tanvisha.jpg",
-    rating: 5,
-    text: "I've tried a lot of fragrances, but this one genuinely stands out. It's subtle, long-lasting, and I keep getting compliments without it ever feeling overpowering.",
-    theme: {
-      background:
-        "linear-gradient(145deg, rgba(224,183,144,0.28), rgba(249,246,237,0.82))",
-      accent: "#06503A",
-      ink: "#492d25",
-    },
-  },
-  {
-    name: "Tanya Banerjee",
-    avatar: "/images/reviews/tanya.jpg",
-    rating: 5,
-    text: "The scent feels incredibly well-balanced; fresh at first, then it settles into something warm and memorable. It's become part of my everyday routine.",
-    theme: {
-      background:
-        "linear-gradient(145deg, rgba(227,237,240,0.72), rgba(249,246,237,0.88))",
-      accent: "#527f91",
-      ink: "#243d49",
-    },
-  },
-  // Add more reviews here; the row scrolls horizontally.
-];
+import { DEFAULT_REVIEW_THEMES, useStore } from "../../context/StoreContext";
 
 function Stars({ rating, color }) {
   return (
@@ -100,6 +73,7 @@ function ArrowButton({ direction, onClick }) {
 }
 
 function Reviews() {
+  const { reviews } = useStore();
   const scroller = useRef(null);
 
   const scrollByPage = (dir) => {
@@ -146,37 +120,42 @@ function Reviews() {
           className="reviews-scroller -mx-6 mt-12 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-6 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]/40 sm:-mx-10 sm:px-10 lg:mx-0 lg:px-0"
           style={{ scrollbarWidth: "none", scrollPaddingInline: "1.5rem" }}
         >
-          {reviews.map((r) => (
-            <figure
-              key={r.name}
-              className="flex min-h-[250px] shrink-0 basis-[86%] snap-start flex-col justify-between overflow-hidden rounded-2xl border border-black/5 p-6 shadow-[0_18px_40px_-28px_rgba(53,47,37,0.45)] sm:basis-[calc(50%-12px)] sm:p-8"
-              style={{
-                background: r.theme.background,
-                color: r.theme.ink,
-              }}
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <Stars rating={r.rating} color={r.theme.accent} />
-                  <span
-                    aria-hidden="true"
-                    className="-mt-3 font-serif text-6xl leading-none opacity-35"
-                    style={{ color: r.theme.accent }}
-                  >
-                    “
-                  </span>
+          {reviews.map((r, index) => {
+            const theme =
+              r.theme ||
+              DEFAULT_REVIEW_THEMES[index % DEFAULT_REVIEW_THEMES.length];
+            return (
+              <figure
+                key={r.id || r.name}
+                className="flex min-h-[250px] shrink-0 basis-[86%] snap-start flex-col justify-between overflow-hidden rounded-2xl border border-black/5 p-6 shadow-[0_18px_40px_-28px_rgba(53,47,37,0.45)] sm:basis-[calc(50%-12px)] sm:p-8"
+                style={{
+                  background: theme.background,
+                  color: theme.ink,
+                }}
+              >
+                <div>
+                  <div className="flex items-start justify-between">
+                    <Stars rating={r.rating} color={theme.accent} />
+                    <span
+                      aria-hidden="true"
+                      className="-mt-3 font-serif text-6xl leading-none opacity-35"
+                      style={{ color: theme.accent }}
+                    >
+                      “
+                    </span>
+                  </div>
+                  <blockquote className="mt-2 max-w-[46ch] font-['Inter',sans-serif] text-sm leading-[1.8] sm:text-[15px]">
+                    {r.text}
+                  </blockquote>
                 </div>
-                <blockquote className="mt-2 max-w-[46ch] font-['Inter',sans-serif] text-sm leading-[1.8] sm:text-[15px]">
-                  {r.text}
-                </blockquote>
-              </div>
 
-              <figcaption className="mt-7 flex items-center gap-3 border-t border-current/15 pt-5 font-['Inter',sans-serif]">
-                <Avatar src={r.avatar} name={r.name} theme={r.theme} />
-                <span className="text-sm font-medium">{r.name}</span>
-              </figcaption>
-            </figure>
-          ))}
+                <figcaption className="mt-7 flex items-center gap-3 border-t border-current/15 pt-5 font-['Inter',sans-serif]">
+                  <Avatar src={r.avatar} name={r.name} theme={theme} />
+                  <span className="text-sm font-medium">{r.name}</span>
+                </figcaption>
+              </figure>
+            );
+          })}
         </div>
 
         {/* Controls */}

@@ -17,6 +17,7 @@ import {
   Settings,
   ShoppingCart,
   Sparkles,
+  Star,
   Tag,
   Trash2,
   TrendingUp,
@@ -31,7 +32,11 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { shopCategories, shopStatuses } from "../data/shop";
-import { ORDER_STATUSES, useStore } from "../context/StoreContext";
+import {
+  DEFAULT_REVIEW_THEMES,
+  ORDER_STATUSES,
+  useStore,
+} from "../context/StoreContext";
 import CustomSelect from "../shared/CustomSelect";
 
 const formatNaira = (amount = 0) =>
@@ -689,12 +694,232 @@ function CollectionModal({ initialCollection, onClose, onSave }) {
   );
 }
 
+function ReviewModal({ initialReview, onClose, onSave }) {
+  const [form, setForm] = useState(() => ({
+    name: initialReview?.name || "",
+    rating: initialReview?.rating ?? 5,
+    text: initialReview?.text || "",
+    avatar: initialReview?.avatar || "",
+    themeIndex: Math.max(
+      0,
+      DEFAULT_REVIEW_THEMES.findIndex(
+        (t) => t.accent === initialReview?.theme?.accent,
+      ),
+    ),
+  }));
+  const [photoName, setPhotoName] = useState("");
+
+  const handlePhotoUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 320, 0.8);
+      if (compressed) {
+        setForm((prev) => ({ ...prev, avatar: compressed }));
+        setPhotoName(file.name);
+      }
+    } catch {
+      // Ignore unreadable files
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (!form.name.trim() || !form.text.trim()) return;
+    const selectedTheme =
+      DEFAULT_REVIEW_THEMES[form.themeIndex] || DEFAULT_REVIEW_THEMES[0];
+    onSave({
+      name: form.name,
+      rating: form.rating,
+      text: form.text,
+      avatar: form.avatar,
+      theme: {
+        background: selectedTheme.background,
+        accent: selectedTheme.accent,
+        ink: selectedTheme.ink,
+      },
+    });
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="review-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06503A]/35 p-4 backdrop-blur-xs"
+    >
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#06503A]/15 bg-white p-6 text-[#06503A] shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#06503A]/10 pb-4">
+          <div>
+            <p className="font-sans text-[10px] uppercase tracking-[0.28em] text-[#06503A]/60">
+              Client Reviews
+            </p>
+            <h2
+              id="review-modal-title"
+              className="mt-1 font-serif text-2xl font-normal text-[#06503A]"
+            >
+              {initialReview ? "Edit review" : "Add client review"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="grid size-8 place-items-center rounded-full text-[#06503A]/60 transition hover:bg-[#F9F6ED] hover:text-[#06503A]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Client name <span className="text-[#b87b48]">*</span>
+              <input
+                type="text"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Amaka Okafor"
+                className={inputClass}
+              />
+            </label>
+
+            <div className="block font-sans text-xs text-[#06503A]/80">
+              <span>Rating</span>
+              <div className="mt-2.5 flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                    onClick={() => setForm({ ...form, rating: star })}
+                    className="transition hover:scale-110"
+                  >
+                    <Star
+                      className={`size-5 ${
+                        star <= form.rating
+                          ? "fill-[#b87b48] text-[#b87b48]"
+                          : "text-[#06503A]/20"
+                      }`}
+                    />
+                  </button>
+                ))}
+                <span className="ml-1.5 font-sans text-xs text-[#06503A]/60">
+                  {form.rating}/5
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="block font-sans text-xs text-[#06503A]/80">
+            <span>Client photo (optional)</span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-3">
+              {form.avatar ? (
+                <img
+                  src={form.avatar}
+                  alt={form.name || "Client avatar"}
+                  className="size-10 rounded-full border border-[#06503A]/15 object-cover"
+                />
+              ) : (
+                <span className="grid size-10 place-items-center rounded-full bg-[#F9F6ED] text-xs font-semibold text-[#06503A]">
+                  {getInitials(form.name || "EA")}
+                </span>
+              )}
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#06503A]/20 bg-[#F9F6ED]/70 px-4 py-2 font-sans text-xs font-semibold text-[#06503A] transition hover:bg-[#06503A] hover:text-white">
+                <Upload className="size-3.5" />
+                Upload photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="sr-only"
+                />
+              </label>
+              {form.avatar && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((prev) => ({ ...prev, avatar: "" }));
+                    setPhotoName("");
+                  }}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Remove
+                </button>
+              )}
+              {photoName && (
+                <span className="truncate text-[11px] text-[#06503A]/55">
+                  {photoName}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <p className="font-sans text-xs text-[#06503A]/80">Card theme</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {DEFAULT_REVIEW_THEMES.map((preset, idx) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setForm({ ...form, themeIndex: idx })}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-xs transition ${
+                    form.themeIndex === idx
+                      ? "border-[#06503A] bg-[#06503A] text-white"
+                      : "border-[#06503A]/15 bg-[#F9F6ED] text-[#06503A]/80 hover:border-[#06503A]/40"
+                  }`}
+                >
+                  <span
+                    className="size-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: preset.accent }}
+                  />
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="block font-sans text-xs text-[#06503A]/80">
+            Review text <span className="text-[#b87b48]">*</span>
+            <textarea
+              rows={4}
+              required
+              value={form.text}
+              onChange={(e) => setForm({ ...form, text: e.target.value })}
+              placeholder="Write what the client said about Eauphoria Scents..."
+              className={inputClass}
+            />
+          </label>
+
+          <div className="flex items-center justify-end gap-3 border-t border-[#06503A]/10 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-[#06503A]/20 px-5 py-2.5 font-sans text-xs font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              {initialReview ? "Save changes" : "Add review"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function Admin() {
   const {
     products,
     orders,
     shippingDestinations,
     collections,
+    reviews,
     monthlyVisitors,
     syncError,
     addProduct,
@@ -709,6 +934,9 @@ function Admin() {
     addCollection,
     updateCollection,
     deleteCollection,
+    addReview,
+    updateReview,
+    deleteReview,
   } = useStore();
 
   const [activeNav, setActiveNav] = useState("order");
@@ -738,6 +966,10 @@ function Admin() {
   // Collections view state
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState(null);
+
+  // Reviews view state
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState(null);
 
   // Statistics view state
   const [chartMode, setChartMode] = useState("area");
@@ -844,6 +1076,7 @@ function Admin() {
     { id: "statistic", label: "Statistic", icon: PieChart },
     { id: "product", label: "Product", icon: Package },
     { id: "collections", label: "Collections", icon: Sparkles },
+    { id: "reviews", label: "Reviews", icon: Star },
     { id: "stock", label: "Shipping", icon: Tag },
   ];
 
@@ -891,6 +1124,22 @@ function Admin() {
     }
   };
 
+  const handleSaveReview = async (formData) => {
+    try {
+      if (editingReview) {
+        await updateReview(editingReview.id, formData);
+        showToast(`Updated review by "${formData.name}"`);
+      } else {
+        await addReview(formData);
+        showToast(`Added review by "${formData.name}"`);
+      }
+      setReviewModalOpen(false);
+      setEditingReview(null);
+    } catch (err) {
+      showToast(err?.message || "Failed to save review to Firebase");
+    }
+  };
+
   const handleAddTimeline = (event, orderId) => {
     event.preventDefault();
     if (!timelineTitle.trim()) return;
@@ -906,6 +1155,7 @@ function Admin() {
     statistic: "Statistic",
     product: "Product",
     collections: "Collections",
+    reviews: "Reviews",
     stock: "Shipping & Fees",
   }[activeNav];
 
@@ -915,6 +1165,7 @@ function Admin() {
     statistic: `${formatNaira(metrics.totalRevenue)} total revenue`,
     product: `${filteredProducts.length} fragrances in catalog`,
     collections: `${collections.length} featured homepage collections`,
+    reviews: `${reviews.length} client reviews on homepage`,
     stock: `${shippingDestinations.length} delivery zones configured`,
   }[activeNav];
 
@@ -2215,6 +2466,118 @@ function Admin() {
             </div>
           )}
 
+          {/* REVIEWS VIEW */}
+          {activeNav === "reviews" && (
+            <div className="mt-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-neutral-500">
+                  Manage client testimonials displayed on the homepage.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingReview(null);
+                    setReviewModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#06503A] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                >
+                  <Plus className="size-3.5" />
+                  Add review
+                </button>
+              </div>
+
+              {reviews.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-neutral-200 px-6 py-12 text-center text-xs text-neutral-400">
+                  No reviews yet. Click &ldquo;Add review&rdquo; to publish one to the homepage.
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {reviews.map((review, idx) => {
+                    const theme =
+                      review.theme ||
+                      DEFAULT_REVIEW_THEMES[idx % DEFAULT_REVIEW_THEMES.length];
+                    return (
+                      <article
+                        key={review.id}
+                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-[0_6px_20px_-14px_rgba(0,0,0,0.12)]"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              {review.avatar ? (
+                                <img
+                                  src={review.avatar}
+                                  alt={review.name}
+                                  className="size-10 shrink-0 rounded-full object-cover ring-2 ring-[#F9F6ED]"
+                                />
+                              ) : (
+                                <span
+                                  className="grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold"
+                                  style={{
+                                    backgroundColor: `${theme.accent}20`,
+                                    color: theme.ink,
+                                  }}
+                                >
+                                  {getInitials(review.name)}
+                                </span>
+                              )}
+                              <div>
+                                <h3 className="font-sans text-sm font-semibold text-[#14231d]">
+                                  {review.name}
+                                </h3>
+                                <div className="mt-0.5 flex items-center gap-0.5">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <Star
+                                      key={star}
+                                      className={`size-3.5 ${
+                                        star <= (review.rating || 5)
+                                          ? "fill-[#b87b48] text-[#b87b48]"
+                                          : "text-neutral-200"
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="mt-3 text-xs leading-relaxed text-neutral-600">
+                            &ldquo;{review.text}&rdquo;
+                          </p>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-neutral-100 pt-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReview(review);
+                              setReviewModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+                          >
+                            <Pencil className="size-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete review by ${review.name}`}
+                            onClick={() => {
+                              deleteReview(review.id);
+                              showToast(`Removed review by "${review.name}"`);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-medium text-red-600 transition hover:bg-red-50"
+                          >
+                            <Trash2 className="size-3" />
+                            Delete
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* SHIPPING / FEES VIEW */}
           {activeNav === "stock" && (
             <div className="mt-7 max-w-2xl">
@@ -2294,6 +2657,17 @@ function Admin() {
             setEditingCollection(null);
           }}
           onSave={handleSaveCollection}
+        />
+      )}
+
+      {reviewModalOpen && (
+        <ReviewModal
+          initialReview={editingReview}
+          onClose={() => {
+            setReviewModalOpen(false);
+            setEditingReview(null);
+          }}
+          onSave={handleSaveReview}
         />
       )}
 

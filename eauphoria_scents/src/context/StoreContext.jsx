@@ -71,6 +71,56 @@ export const DEFAULT_SHIPPING_DESTINATIONS = [
   { name: "Other states", fee: 5000 },
 ];
 
+export const DEFAULT_REVIEW_THEMES = [
+  {
+    label: "Warm Sand",
+    background:
+      "linear-gradient(145deg, rgba(224,183,144,0.28), rgba(249,246,237,0.82))",
+    accent: "#06503A",
+    ink: "#492d25",
+  },
+  {
+    label: "Ice Blue",
+    background:
+      "linear-gradient(145deg, rgba(227,237,240,0.72), rgba(249,246,237,0.88))",
+    accent: "#527f91",
+    ink: "#243d49",
+  },
+  {
+    label: "Sage",
+    background:
+      "linear-gradient(145deg, rgba(229,238,227,0.75), rgba(249,246,237,0.88))",
+    accent: "#64834f",
+    ink: "#30432b",
+  },
+  {
+    label: "Blush",
+    background:
+      "linear-gradient(145deg, rgba(243,228,234,0.75), rgba(249,246,237,0.88))",
+    accent: "#9e4d6c",
+    ink: "#462332",
+  },
+];
+
+export const DEFAULT_REVIEWS = [
+  {
+    id: "tanvisha-gupta",
+    name: "Tanvisha Gupta",
+    avatar: "/images/reviews/tanvisha.jpg",
+    rating: 5,
+    text: "I've tried a lot of fragrances, but this one genuinely stands out. It's subtle, long-lasting, and I keep getting compliments without it ever feeling overpowering.",
+    theme: DEFAULT_REVIEW_THEMES[0],
+  },
+  {
+    id: "tanya-banerjee",
+    name: "Tanya Banerjee",
+    avatar: "/images/reviews/tanya.jpg",
+    rating: 5,
+    text: "The scent feels incredibly well-balanced; fresh at first, then it settles into something warm and memorable. It's become part of my everyday routine.",
+    theme: DEFAULT_REVIEW_THEMES[1],
+  },
+];
+
 function slugify(text) {
   return String(text || "")
     .toLowerCase()
@@ -128,6 +178,7 @@ export function StoreProvider({ children }) {
     DEFAULT_SHIPPING_DESTINATIONS,
   );
   const [collections, setCollections] = useState(defaultCollections);
+  const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -138,6 +189,7 @@ export function StoreProvider({ children }) {
   const ordersRef = useRef(orders);
   const shippingRef = useRef(shippingDestinations);
   const collectionsRef = useRef(collections);
+  const reviewsRef = useRef(reviews);
 
   useEffect(() => {
     productsRef.current = products;
@@ -151,6 +203,9 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     collectionsRef.current = collections;
   }, [collections]);
+  useEffect(() => {
+    reviewsRef.current = reviews;
+  }, [reviews]);
 
   // One-time initial seed of catalog/collections/shipping into Firestore if empty,
   // plus real-time listeners for all collections.
@@ -214,6 +269,21 @@ export function StoreProvider({ children }) {
             });
           }
           updates.shippingSeeded = true;
+        }
+
+        if (!meta.reviewsSeeded) {
+          const revSnap = await getDocs(collection(db, "reviews"));
+          if (revSnap.empty) {
+            const batch = writeBatch(db);
+            DEFAULT_REVIEWS.forEach((item, index) => {
+              batch.set(doc(db, "reviews", item.id), {
+                ...item,
+                sortOrder: index,
+              });
+            });
+            await batch.commit();
+          }
+          updates.reviewsSeeded = true;
         }
 
         if (Object.keys(updates).length > 0) {
@@ -280,6 +350,17 @@ export function StoreProvider({ children }) {
       handleSnapshotError,
     );
 
+    const unsubReviews = onSnapshot(
+      collection(db, "reviews"),
+      (snapshot) => {
+        if (!active) return;
+        const next = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setReviews(sortByOrderOrDate(next));
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
+
     const unsubShipping = onSnapshot(
       shippingDocRef,
       (snapshot) => {
@@ -312,6 +393,7 @@ export function StoreProvider({ children }) {
       unsubProducts();
       unsubOrders();
       unsubCollections();
+      unsubReviews();
       unsubShipping();
       unsubVisitors();
     };
@@ -323,6 +405,7 @@ export function StoreProvider({ children }) {
       orders,
       shippingDestinations,
       collections,
+      reviews,
       monthlyVisitors,
       loading,
       syncError,
@@ -598,12 +681,71 @@ export function StoreProvider({ children }) {
       async deleteCollection(id) {
         await deleteDoc(doc(db, "collections", id));
       },
+      async addReview(review) {
+        const cleanName = review.name.trim();
+        const baseId = slugify(cleanName) || `review-${Date.now()}`;
+        const idExists = reviewsRef.current.some((item) => item.id === baseId);
+        const id = idExists
+          ? `${baseId}-${Date.now().toString().slice(-4)}`
+          : baseId;
+        const nextTheme =
+          review.theme ||
+          DEFAULT_REVIEW_THEMES[
+            reviewsRef.current.length % DEFAULT_REVIEW_THEMES.length
+          ];
+        const newReview = {
+          id,
+          name: cleanName,
+          avatar: (review.avatar || "").trim(),
+          rating: Math.min(5, Math.max(1, Number(review.rating) || 5)),
+          text: review.text.trim(),
+          theme: {
+            background:
+              nextTheme.background || DEFAULT_REVIEW_THEMES[0].background,
+            accent: nextTheme.accent || DEFAULT_REVIEW_THEMES[0].accent,
+            ink: nextTheme.ink || DEFAULT_REVIEW_THEMES[0].ink,
+          },
+          createdAtMs: Date.now(),
+        };
+        await setDoc(doc(db, "reviews", id), newReview);
+        return newReview;
+      },
+      async updateReview(id, updates) {
+        const current = reviewsRef.current.find((item) => item.id === id);
+        if (!current) return;
+        const next = {
+          ...current,
+          name: (updates.name ?? current.name).trim(),
+          avatar:
+            updates.avatar !== undefined
+              ? updates.avatar.trim()
+              : current.avatar || "",
+          rating: Math.min(
+            5,
+            Math.max(1, Number(updates.rating ?? current.rating) || 5),
+          ),
+          text: (updates.text ?? current.text).trim(),
+          theme: updates.theme
+            ? {
+                background:
+                  updates.theme.background || current.theme.background,
+                accent: updates.theme.accent || current.theme.accent,
+                ink: updates.theme.ink || current.theme.ink,
+              }
+            : current.theme,
+        };
+        await setDoc(doc(db, "reviews", id), next, { merge: true });
+      },
+      async deleteReview(id) {
+        await deleteDoc(doc(db, "reviews", id));
+      },
     }),
     [
       products,
       orders,
       shippingDestinations,
       collections,
+      reviews,
       monthlyVisitors,
       loading,
       syncError,
