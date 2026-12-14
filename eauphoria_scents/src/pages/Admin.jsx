@@ -1020,18 +1020,6 @@ function Admin() {
               );
             })}
           </nav>
-
-          <div className="mt-auto flex items-center gap-4 pr-6 pt-8 text-[11px] text-white/75">
-            <Link to="/" className="underline-offset-4 hover:text-[#E0B790] hover:underline">
-              Store
-            </Link>
-            <Link to="/shop" className="underline-offset-4 hover:text-[#E0B790] hover:underline">
-              Shop
-            </Link>
-            <Link to="/track-order" className="underline-offset-4 hover:text-[#E0B790] hover:underline">
-              Track
-            </Link>
-          </div>
         </aside>
 
         {/* Right White Main Content */}
