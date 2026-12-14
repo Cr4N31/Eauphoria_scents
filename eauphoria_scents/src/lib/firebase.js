@@ -3,13 +3,13 @@ import { getAnalytics, isSupported as isAnalyticsSupported } from "firebase/anal
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBFRZKXfy6dTsOdb8ycG1Vq9V_jse2YaZY",
-  authDomain: "eauphoria-25fbb.firebaseapp.com",
-  projectId: "eauphoria-25fbb",
-  storageBucket: "eauphoria-25fbb.firebasestorage.app",
-  messagingSenderId: "54574286425",
-  appId: "1:54574286425:web:2b415d4008f338488c9348",
-  measurementId: "G-CJNBNXMHKM",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
 export const app = initializeApp(firebaseConfig);
