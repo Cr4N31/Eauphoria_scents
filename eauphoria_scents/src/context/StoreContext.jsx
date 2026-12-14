@@ -472,9 +472,11 @@ export function StoreProvider({ children }) {
           estimateDelivery(destinationName);
         const cleanAddress = (deliveryAddress || destinationName || "").trim();
         const cleanDestination = destinationName || cleanAddress;
+        const cleanEmail = email.trim().toLowerCase();
 
         const order = {
           id,
+          email: cleanEmail,
           status: "Processing",
           statusMessage: ORDER_STATUS_CONFIG.Processing.message,
           origin: "Oshodi, Lagos",
@@ -498,7 +500,7 @@ export function StoreProvider({ children }) {
             carrierAddress: "Eauphoria Registration and Training office",
             recipient: (recipient || "Customer").trim(),
             phone: phone.trim(),
-            email: email.trim(),
+            email: cleanEmail,
             trackingNumber,
             deliveryAddress: cleanAddress || cleanDestination,
           },

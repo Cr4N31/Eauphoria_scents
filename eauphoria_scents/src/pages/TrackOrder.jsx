@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { createElement, useState } from "react";
 import {
   ArrowUpRight,
   Check,
   Clock,
   Copy,
+  LogOut,
+  Mail,
   Package,
-  Search,
   Truck,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { useStore } from "../context/StoreContext";
+
+const TRACK_EMAIL_KEY = "eauphoria-track-email";
 
 const formatNaira = (amount = 0) =>
   new Intl.NumberFormat("en-NG", {
@@ -20,10 +23,10 @@ const formatNaira = (amount = 0) =>
 /* Cart theme tokens: page #202020, card #292929, accent #E0B790. */
 const cardClass = "rounded-3xl border border-white/10 bg-[#292929] p-5 sm:p-6";
 
-function IconBadge({ icon: Icon }) {
+function IconBadge({ icon }) {
   return (
     <span className="grid size-9 place-items-center rounded-full bg-[#E0B790]/10 text-[#E0B790]">
-      <Icon aria-hidden="true" className="size-4" />
+      {createElement(icon, { "aria-hidden": "true", className: "size-4" })}
     </span>
   );
 }
@@ -321,83 +324,218 @@ function TrackContent({ order, title }) {
   );
 }
 
+function readSavedEmail() {
+  try {
+    return sessionStorage.getItem(TRACK_EMAIL_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
 export default function TrackOrder({ order, title = "Billing Orders" }) {
   const { orders, loading } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuery = searchParams.get("id") || "";
-  const [query, setQuery] = useState(initialQuery);
+  const [loggedInEmail, setLoggedInEmail] = useState(readSavedEmail);
+  const [emailInput, setEmailInput] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const requestedId = searchParams.get("id") || "";
 
-  const normalizedQuery = query.trim().toLowerCase();
-  const matchedOrder = normalizedQuery
-    ? orders.find(
-        (o) =>
-          o.id?.toLowerCase() === normalizedQuery ||
-          o.shipment?.trackingNumber?.toLowerCase() === normalizedQuery,
-      )
-    : orders[0];
+  const normalizedEmail = loggedInEmail.trim().toLowerCase();
+  const userOrders = normalizedEmail
+    ? orders.filter((o) => {
+        const orderEmail = (o.email || o.shipment?.email || "")
+          .trim()
+          .toLowerCase();
+        return orderEmail === normalizedEmail;
+      })
+    : [];
+
+  const selectedOrder =
+    (requestedId
+      ? userOrders.find(
+          (o) =>
+            o.id?.toLowerCase() === requestedId.toLowerCase() ||
+            o.shipment?.trackingNumber?.toLowerCase() ===
+              requestedId.toLowerCase(),
+        )
+      : null) || userOrders[0];
 
   const orderToShow =
-    order && Object.keys(order).length > 0 ? order : matchedOrder;
+    order && Object.keys(order).length > 0 ? order : selectedOrder;
 
-  const handleSearch = (event) => {
+  const handleLogin = (event) => {
     event.preventDefault();
-    const trimmed = query.trim();
-    if (trimmed) {
-      setSearchParams({ id: trimmed });
-    } else {
-      setSearchParams({});
+    const cleaned = emailInput.trim().toLowerCase();
+    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setLoginError("Please enter a valid email address.");
+      return;
+    }
+    setLoginError("");
+    setLoggedInEmail(cleaned);
+    try {
+      sessionStorage.setItem(TRACK_EMAIL_KEY, cleaned);
+    } catch {
+      // Ignore sessionStorage errors
     }
   };
+
+  const handleSignOut = () => {
+    setLoggedInEmail("");
+    setEmailInput("");
+    setLoginError("");
+    setSearchParams({});
+    try {
+      sessionStorage.removeItem(TRACK_EMAIL_KEY);
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  };
+
+  if (order && Object.keys(order).length > 0) {
+    return (
+      <main className="min-h-screen bg-[#202020] pb-16 pt-28 text-[#f3f0e9] md:pt-36">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <TrackContent order={order} title={title} />
+        </div>
+      </main>
+    );
+  }
+
+  if (!normalizedEmail) {
+    return (
+      <main className="min-h-screen bg-[#202020] px-4 pb-16 pt-32 text-[#f3f0e9] sm:px-6 md:pt-40">
+        <div className="mx-auto max-w-md rounded-3xl border border-white/10 bg-[#292929] p-6 sm:p-8">
+          <div className="flex items-center gap-3">
+            <IconBadge icon={Mail} />
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.28em] text-[#E0B790]">
+                Order Tracking
+              </p>
+              <h1 className="font-serif text-2xl font-normal text-white">
+                Track your order
+              </h1>
+            </div>
+          </div>
+
+          <p className="mt-4 font-sans text-xs leading-relaxed text-white/60">
+            Log in with the email address you used when placing your order to
+            view live delivery status and updates.
+          </p>
+
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <label className="block font-sans text-xs text-white/75">
+              Order email address
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={emailInput}
+                onChange={(e) => {
+                  setEmailInput(e.target.value);
+                  setLoginError("");
+                }}
+                placeholder="you@example.com"
+                className="mt-2 w-full rounded-xl border border-white/10 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
+              />
+            </label>
+
+            {loginError && (
+              <p role="alert" className="font-sans text-xs text-red-400">
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full rounded-full bg-[#06503A] px-6 py-3 font-sans text-sm font-semibold text-white transition hover:opacity-90"
+            >
+              View my orders
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[#202020] pb-16 pt-28 text-[#f3f0e9] md:pt-36">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <form
-          onSubmit={handleSearch}
-          className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#292929] p-3"
-        >
-          <Search aria-hidden="true" className="ml-2 size-4 text-white/45" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Enter Order ID (e.g. ORD-123456) or Tracking No"
-            className="min-w-[200px] flex-1 bg-transparent px-2 py-1.5 font-sans text-sm text-white placeholder:text-white/40 focus:outline-none"
-          />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#292929] px-4 py-3">
+          <div className="flex items-center gap-2.5 text-xs text-white/75">
+            <Mail aria-hidden="true" className="size-4 text-[#E0B790]" />
+            <span>
+              Signed in as{" "}
+              <strong className="font-medium text-white">
+                {normalizedEmail}
+              </strong>
+            </span>
+          </div>
           <button
-            type="submit"
-            className="rounded-full bg-[#06503A] px-5 py-2 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+            type="button"
+            onClick={handleSignOut}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3.5 py-1.5 font-sans text-xs text-white/80 transition hover:border-[#E0B790] hover:text-[#E0B790]"
           >
-            Track order
+            <LogOut aria-hidden="true" className="size-3.5" />
+            Switch email
           </button>
-        </form>
+        </div>
+
+        {userOrders.length > 1 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {userOrders.map((item) => {
+              const active = orderToShow?.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSearchParams({ id: item.id })}
+                  className={`rounded-full border px-4 py-1.5 font-sans text-xs transition ${
+                    active
+                      ? "border-[#E0B790] bg-[#E0B790] font-semibold text-[#202020]"
+                      : "border-white/15 bg-[#292929] text-white/75 hover:border-white/30"
+                  }`}
+                >
+                  {item.id} · {item.status}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {orderToShow ? (
-          <TrackContent order={orderToShow} title={title} />
+          <TrackContent
+            order={orderToShow}
+            title={`${title} · ${orderToShow.id}`}
+          />
         ) : (
           <section className="rounded-3xl border border-white/10 bg-[#292929] px-6 py-16 text-center">
             <Package className="mx-auto size-10 text-white/25" />
             <h1 className="mt-4 font-serif text-2xl font-normal text-white">
               {loading
-                ? "Loading orders..."
-                : normalizedQuery
-                  ? "No matching order found"
-                  : "No orders placed yet"}
+                ? "Loading your orders..."
+                : "No orders found for this email"}
             </h1>
             <p className="mt-2 font-sans text-xs text-white/55">
               {loading
                 ? "Syncing live order data from Firebase."
-                : normalizedQuery
-                  ? "Double-check your Order ID or tracking number and try again."
-                  : "Once an order is placed at checkout, its live status will appear here."}
+                : `We couldn't find any orders placed with ${normalizedEmail}.`}
             </p>
             {!loading && (
-              <Link
-                to="/shop"
-                className="mt-6 inline-flex rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90"
-              >
-                Explore fragrances
-              </Link>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex rounded-full border border-white/15 px-5 py-2.5 font-sans text-xs text-white/85 transition hover:border-[#E0B790] hover:text-[#E0B790]"
+                >
+                  Try another email
+                </button>
+                <Link
+                  to="/shop"
+                  className="inline-flex rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+                >
+                  Explore fragrances
+                </Link>
+              </div>
             )}
           </section>
         )}

@@ -90,6 +90,11 @@ function Checkout() {
       setNotice("Please enter your full name for delivery.");
       return;
     }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setNotice("Please enter a valid email address so you can track your order.");
+      return;
+    }
     if (!deliveryAddress.trim()) {
       setNotice("Please enter your delivery address.");
       return;
@@ -107,7 +112,7 @@ function Checkout() {
       const order = await createOrder({
         recipient,
         phone,
-        email,
+        email: normalizedEmail,
         deliveryAddress,
         destinationName: destination.name,
         shippingFee: destination.fee,
@@ -115,6 +120,11 @@ function Checkout() {
         items,
         discount: 0,
       });
+      try {
+        sessionStorage.setItem("eauphoria-track-email", normalizedEmail);
+      } catch {
+        // Ignore sessionStorage errors
+      }
       clearCart();
       setPlacedOrder(order);
     } catch (err) {
@@ -152,10 +162,18 @@ function Checkout() {
               </dd>
             </div>
             <div className="flex justify-between">
+              <dt className="text-white/50">Order Email</dt>
+              <dd className="text-white">{placedOrder.email}</dd>
+            </div>
+            <div className="flex justify-between">
               <dt className="text-white/50">Estimated Arrival</dt>
               <dd className="text-white">{placedOrder.estimatedArrival}</dd>
             </div>
           </dl>
+          <p className="mt-3 text-xs text-white/50">
+            Use <span className="text-[#E0B790]">{placedOrder.email}</span> to
+            log in and track your order anytime.
+          </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
               to={`/track-order?id=${encodeURIComponent(placedOrder.id)}`}
@@ -268,11 +286,18 @@ function Checkout() {
                   />
                 </label>
                 <label className="block text-xs text-white/75 sm:col-span-2">
-                  Email address (optional)
+                  Email address <span className="text-[#E0B790]">*</span>
+                  <span className="ml-1.5 text-[11px] text-white/45">
+                    (used to log in and track your order)
+                  </span>
                   <input
                     type="email"
+                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setNotice("");
+                    }}
                     placeholder="you@example.com"
                     className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
                   />
