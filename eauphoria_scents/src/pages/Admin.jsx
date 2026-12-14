@@ -161,6 +161,22 @@ function ProductModal({ initialProduct, onClose, onSave }) {
       : emptyProductForm,
   );
 
+  const [imageName, setImageName] = useState("");
+
+  const handleImageUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      if (compressed) {
+        setForm((current) => ({ ...current, image: compressed }));
+        setImageName(file.name);
+      }
+    } catch {
+      // Ignore unreadable files
+    }
+  };
+
   const toggleStatusTag = (tag) => {
     setForm((current) => ({
       ...current,
@@ -252,16 +268,24 @@ function ProductModal({ initialProduct, onClose, onSave }) {
               />
             </label>
 
-            <label className="block font-sans text-xs text-[#06503A]/80">
-              Image path or URL
-              <input
-                type="text"
-                value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                placeholder="/assets/img/oilperfumes.webp"
-                className={inputClass}
-              />
-            </label>
+            <div className="block font-sans text-xs text-[#06503A]/80">
+              <span>Product image</span>
+              <div className="mt-1.5 flex items-center gap-2.5">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#06503A]/20 bg-[#F9F6ED]/70 px-4 py-2.5 font-sans text-xs font-semibold text-[#06503A] transition hover:bg-[#06503A] hover:text-white">
+                  <Upload className="size-3.5" />
+                  Upload image
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="sr-only"
+                  />
+                </label>
+                <span className="truncate font-sans text-[11px] text-[#06503A]/55">
+                  {imageName || "PNG, JPG, WebP"}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div>
