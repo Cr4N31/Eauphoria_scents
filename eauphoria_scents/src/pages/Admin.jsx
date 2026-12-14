@@ -19,7 +19,9 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  TrendingUp,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 import { Link } from "react-router";
@@ -669,6 +671,7 @@ function Admin() {
     orders,
     shippingDestinations,
     collections,
+    monthlyVisitors,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -712,6 +715,10 @@ function Admin() {
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState(null);
 
+  // Statistics view state
+  const [chartMode, setChartMode] = useState("area");
+  const [hoveredMonthIndex, setHoveredMonthIndex] = useState(null);
+
   const showToast = (message) => {
     setToast(message);
     window.clearTimeout(toastTimerRef.current);
@@ -747,6 +754,45 @@ function Admin() {
       completedCount,
     };
   }, [orders]);
+
+  const monthlyStats = useMemo(() => {
+    const baselineRevenue = [
+      185000, 214000, 268000, 242000, 310000, 356000, 338000, 392000, 428000,
+      475000, 534000, 0,
+    ];
+    const orderRevenueByMonth = Array(12).fill(0);
+    orders.forEach((order) => {
+      if (order.status === "Cancelled") return;
+      const parsed = new Date(order.createdAt || "2026-12-01");
+      const monthIdx = Number.isNaN(parsed.getTime()) ? 11 : parsed.getMonth();
+      orderRevenueByMonth[monthIdx] += orderTotal(order);
+    });
+
+    const months = monthlyVisitors.map((entry, idx) => ({
+      month: entry.month,
+      visitors: entry.count,
+      revenue: baselineRevenue[idx] + orderRevenueByMonth[idx],
+    }));
+
+    const totalVisitors = months.reduce((sum, m) => sum + m.visitors, 0);
+    const annualRevenue = months.reduce((sum, m) => sum + m.revenue, 0);
+    const maxRevenue = Math.max(1, ...months.map((m) => m.revenue));
+    const bestMonth = months.reduce(
+      (best, m) => (m.revenue > best.revenue ? m : best),
+      months[0],
+    );
+    const currentMonthIdx = new Date().getMonth();
+    const currentMonthVisitors = months[currentMonthIdx]?.visitors ?? 0;
+
+    return {
+      months,
+      totalVisitors,
+      annualRevenue,
+      maxRevenue,
+      bestMonth,
+      currentMonthVisitors,
+    };
+  }, [orders, monthlyVisitors]);
 
   const filteredOrders = useMemo(() => {
     const list = orders.filter((order) => matchesOrderTab(order, orderTab));
@@ -1512,70 +1558,371 @@ function Admin() {
 
           {/* STATISTIC VIEW */}
           {activeNav === "statistic" && (
-            <div className="mt-7 grid gap-5 lg:grid-cols-2">
-              <div className="rounded-2xl border border-neutral-200/80 p-6">
-                <h2 className="font-sans text-sm font-semibold text-[#14231d]">
-                  Order Status Split
-                </h2>
-                <div className="mt-5 space-y-4">
-                  {[
-                    {
-                      label: "Dispatch (Packed / In Transit)",
-                      count: metrics.dispatchCount,
-                      color: "bg-emerald-500",
-                    },
-                    {
-                      label: "Pending (Processing)",
-                      count: metrics.pendingCount,
-                      color: "bg-amber-500",
-                    },
-                    {
-                      label: "Completed (Delivered)",
-                      count: metrics.completedCount,
-                      color: "bg-[#06503A]",
-                    },
-                  ].map((row) => {
-                    const pct = orders.length
-                      ? Math.round((row.count / orders.length) * 100)
-                      : 0;
-                    return (
-                      <div key={row.label}>
-                        <div className="flex justify-between text-xs">
-                          <span className="text-neutral-600">{row.label}</span>
-                          <span className="font-semibold text-[#14231d]">
-                            {row.count} ({pct}%)
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F9F6ED]">
-                          <div
-                            className={`h-full rounded-full ${row.color}`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+            <div className="mt-7 space-y-6">
+              {/* Top KPI Cards */}
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-2xl border border-neutral-200/80 bg-[#F9F6ED]/60 p-5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-neutral-500">
+                      Site Visitors
+                    </p>
+                    <span className="grid size-8 place-items-center rounded-xl bg-[#06503A]/10 text-[#06503A]">
+                      <Users className="size-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl font-bold text-[#06503A]">
+                    {monthlyStats.totalVisitors.toLocaleString("en-NG")}
+                  </p>
+                  <p className="mt-1 text-[11px] text-neutral-500">
+                    {monthlyStats.currentMonthVisitors.toLocaleString("en-NG")}{" "}
+                    visitors this month
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-neutral-200/80 bg-[#06503A] p-5 text-white">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-[#E0B790]">
+                      Annual Revenue
+                    </p>
+                    <span className="grid size-8 place-items-center rounded-xl bg-white/10 text-[#E0B790]">
+                      <TrendingUp className="size-4" />
+                    </span>
+                  </div>
+                  <p className="mt-3 text-2xl font-bold">
+                    {formatNaira(monthlyStats.annualRevenue)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-white/75">
+                    {formatNaira(metrics.totalRevenue)} from {orders.length}{" "}
+                    active orders
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-neutral-200/80 bg-[#F9F6ED]/60 p-5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-medium text-neutral-500">
+                      Top Month ({monthlyStats.bestMonth?.month})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectNav("order")}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#06503A] hover:underline"
+                    >
+                      Orders
+                      <ArrowUpRight className="size-3" />
+                    </button>
+                  </div>
+                  <p className="mt-3 text-2xl font-bold text-[#06503A]">
+                    {formatNaira(monthlyStats.bestMonth?.revenue)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-neutral-500">
+                    {monthlyStats.bestMonth?.visitors.toLocaleString("en-NG")}{" "}
+                    site visitors
+                  </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200/80 bg-[#06503A] p-6 text-white">
-                <p className="text-xs uppercase tracking-[0.22em] text-[#E0B790]">
-                  Revenue Snapshot
-                </p>
-                <p className="mt-3 text-3xl font-bold">
-                  {formatNaira(metrics.totalRevenue)}
-                </p>
-                <p className="mt-2 text-xs text-white/75">
-                  Across {orders.length} orders tracked in Eauphoria Scents.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => handleSelectNav("order")}
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#06503A] transition hover:opacity-90"
-                >
-                  View orders
-                  <ArrowUpRight className="size-3.5" />
-                </button>
+              {/* Monthly Revenue Graph */}
+              {(() => {
+                const chartWidth = 720;
+                const chartHeight = 230;
+                const padLeft = 56;
+                const padRight = 20;
+                const padTop = 20;
+                const padBottom = 34;
+                const innerW = chartWidth - padLeft - padRight;
+                const innerH = chartHeight - padTop - padBottom;
+                const yMax = Math.ceil(monthlyStats.maxRevenue / 100000) * 100000 || 100000;
+                const points = monthlyStats.months.map((m, idx) => {
+                  const x =
+                    padLeft +
+                    (idx / Math.max(1, monthlyStats.months.length - 1)) *
+                      innerW;
+                  const y = padTop + innerH - (m.revenue / yMax) * innerH;
+                  return { ...m, idx, x, y };
+                });
+
+                const linePath = points
+                  .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+                  .join(" ");
+                const areaPath = `${linePath} L ${points[points.length - 1].x} ${
+                  padTop + innerH
+                } L ${points[0].x} ${padTop + innerH} Z`;
+                const activePoint =
+                  hoveredMonthIndex !== null
+                    ? points[hoveredMonthIndex]
+                    : points[points.length - 1];
+
+                return (
+                  <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="font-sans text-sm font-semibold text-[#14231d]">
+                          Revenue Graph (Jan – Dec)
+                        </h2>
+                        <p className="mt-0.5 text-xs text-neutral-400">
+                          {activePoint.month}:{" "}
+                          <span className="font-semibold text-[#06503A]">
+                            {formatNaira(activePoint.revenue)}
+                          </span>{" "}
+                          · {activePoint.visitors.toLocaleString("en-NG")}{" "}
+                          visitors
+                        </p>
+                      </div>
+
+                      <div className="inline-flex rounded-xl border border-neutral-200 bg-[#F9F6ED]/70 p-1 text-xs">
+                        {[
+                          { id: "area", label: "Line" },
+                          { id: "bar", label: "Bar" },
+                        ].map((mode) => (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => setChartMode(mode.id)}
+                            className={`rounded-lg px-3 py-1 font-medium transition ${
+                              chartMode === mode.id
+                                ? "bg-[#06503A] text-white"
+                                : "text-neutral-600 hover:text-[#06503A]"
+                            }`}
+                          >
+                            {mode.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 w-full overflow-x-auto">
+                      <svg
+                        viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                        role="img"
+                        aria-label="Monthly revenue graph"
+                        className="h-56 w-full min-w-[520px]"
+                      >
+                        <defs>
+                          <linearGradient
+                            id="eauphoriaRevenueFill"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0%"
+                              stopColor="#06503A"
+                              stopOpacity="0.24"
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor="#06503A"
+                              stopOpacity="0.02"
+                            />
+                          </linearGradient>
+                        </defs>
+
+                        {/* Horizontal grid lines */}
+                        {[0, 0.25, 0.5, 0.75, 1].map((step) => {
+                          const y = padTop + innerH - step * innerH;
+                          const labelVal = Math.round((yMax * step) / 1000);
+                          return (
+                            <g key={step}>
+                              <line
+                                x1={padLeft}
+                                y1={y}
+                                x2={chartWidth - padRight}
+                                y2={y}
+                                stroke="#e5e7eb"
+                                strokeDasharray="4 4"
+                              />
+                              <text
+                                x={padLeft - 10}
+                                y={y + 4}
+                                textAnchor="end"
+                                className="fill-neutral-400 text-[10px]"
+                              >
+                                ₦{labelVal}k
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {chartMode === "area" ? (
+                          <>
+                            <path
+                              d={areaPath}
+                              fill="url(#eauphoriaRevenueFill)"
+                            />
+                            <path
+                              d={linePath}
+                              fill="none"
+                              stroke="#06503A"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                            {points.map((p) => {
+                              const isHovered = activePoint.idx === p.idx;
+                              return (
+                                <g
+                                  key={p.month}
+                                  className="cursor-pointer"
+                                  onMouseEnter={() =>
+                                    setHoveredMonthIndex(p.idx)
+                                  }
+                                  onClick={() => setHoveredMonthIndex(p.idx)}
+                                >
+                                  <circle
+                                    cx={p.x}
+                                    cy={p.y}
+                                    r={isHovered ? 6 : 4}
+                                    fill={isHovered ? "#E0B790" : "#06503A"}
+                                    stroke="#ffffff"
+                                    strokeWidth="2"
+                                  />
+                                  <circle
+                                    cx={p.x}
+                                    cy={p.y}
+                                    r="14"
+                                    fill="transparent"
+                                  />
+                                </g>
+                              );
+                            })}
+                          </>
+                        ) : (
+                          points.map((p) => {
+                            const barWidth = 26;
+                            const barHeight = Math.max(
+                              4,
+                              padTop + innerH - p.y,
+                            );
+                            const isHovered = activePoint.idx === p.idx;
+                            return (
+                              <rect
+                                key={p.month}
+                                x={p.x - barWidth / 2}
+                                y={p.y}
+                                width={barWidth}
+                                height={barHeight}
+                                rx="7"
+                                fill={isHovered ? "#E0B790" : "#06503A"}
+                                className="cursor-pointer transition-colors"
+                                onMouseEnter={() => setHoveredMonthIndex(p.idx)}
+                                onClick={() => setHoveredMonthIndex(p.idx)}
+                              />
+                            );
+                          })
+                        )}
+
+                        {/* X-axis month labels */}
+                        {points.map((p) => (
+                          <text
+                            key={p.month}
+                            x={p.x}
+                            y={chartHeight - 10}
+                            textAnchor="middle"
+                            className={`text-[10px] ${
+                              activePoint.idx === p.idx
+                                ? "fill-[#06503A] font-semibold"
+                                : "fill-neutral-400"
+                            }`}
+                          >
+                            {p.month}
+                          </text>
+                        ))}
+                      </svg>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Monthly Revenue Breakdown + Order Status Split */}
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-neutral-200/80 p-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-sans text-sm font-semibold text-[#14231d]">
+                      Revenue by Month
+                    </h2>
+                    <span className="text-[11px] text-neutral-400">
+                      12-month breakdown
+                    </span>
+                  </div>
+                  <div className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
+                    {monthlyStats.months.map((m) => {
+                      const pct = Math.round(
+                        (m.revenue / monthlyStats.maxRevenue) * 100,
+                      );
+                      return (
+                        <div key={m.month}>
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="w-8 font-semibold text-[#14231d]">
+                                {m.month}
+                              </span>
+                              <span className="text-[11px] text-neutral-400">
+                                {m.visitors.toLocaleString("en-NG")} visitors
+                              </span>
+                            </div>
+                            <span className="font-semibold text-[#06503A]">
+                              {formatNaira(m.revenue)}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F9F6ED]">
+                            <div
+                              className="h-full rounded-full bg-[#06503A]"
+                              style={{ width: `${Math.max(pct, 6)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-neutral-200/80 p-6">
+                  <h2 className="font-sans text-sm font-semibold text-[#14231d]">
+                    Order Status Split
+                  </h2>
+                  <div className="mt-5 space-y-4">
+                    {[
+                      {
+                        label: "Dispatch (Packed / In Transit)",
+                        count: metrics.dispatchCount,
+                        color: "bg-emerald-500",
+                      },
+                      {
+                        label: "Pending (Processing)",
+                        count: metrics.pendingCount,
+                        color: "bg-amber-500",
+                      },
+                      {
+                        label: "Completed (Delivered)",
+                        count: metrics.completedCount,
+                        color: "bg-[#06503A]",
+                      },
+                    ].map((row) => {
+                      const pct = orders.length
+                        ? Math.round((row.count / orders.length) * 100)
+                        : 0;
+                      return (
+                        <div key={row.label}>
+                          <div className="flex justify-between text-xs">
+                            <span className="text-neutral-600">
+                              {row.label}
+                            </span>
+                            <span className="font-semibold text-[#14231d]">
+                              {row.count} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F9F6ED]">
+                            <div
+                              className={`h-full rounded-full ${row.color}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           )}

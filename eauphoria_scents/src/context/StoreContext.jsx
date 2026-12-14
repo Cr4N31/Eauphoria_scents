@@ -9,6 +9,23 @@ const PRODUCTS_KEY = "eauphoria-products";
 const ORDERS_KEY = "eauphoria-orders";
 const SHIPPING_KEY = "eauphoria-shipping-fees";
 const COLLECTIONS_KEY = "eauphoria-collections";
+const VISITORS_KEY = "eauphoria-visitors";
+const VISITOR_SESSION_KEY = "eauphoria-visitor-counted";
+
+const DEFAULT_MONTHLY_VISITORS = [
+  { month: "Jan", count: 420 },
+  { month: "Feb", count: 510 },
+  { month: "Mar", count: 640 },
+  { month: "Apr", count: 590 },
+  { month: "May", count: 720 },
+  { month: "Jun", count: 815 },
+  { month: "Jul", count: 790 },
+  { month: "Aug", count: 910 },
+  { month: "Sep", count: 980 },
+  { month: "Oct", count: 1120 },
+  { month: "Nov", count: 1290 },
+  { month: "Dec", count: 1460 },
+];
 
 export const ORDER_STATUS_CONFIG = {
   Processing: {
@@ -315,6 +332,25 @@ export function StoreProvider({ children }) {
   const [collections, setCollections] = useState(() =>
     readStorage(COLLECTIONS_KEY, defaultCollections),
   );
+  const [monthlyVisitors, setMonthlyVisitors] = useState(() => {
+    const stored = readStorage(VISITORS_KEY, DEFAULT_MONTHLY_VISITORS);
+    if (
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith("/admin") &&
+      !sessionStorage.getItem(VISITOR_SESSION_KEY)
+    ) {
+      sessionStorage.setItem(VISITOR_SESSION_KEY, "1");
+      const currentMonthIndex = new Date().getMonth();
+      const updated = stored.map((entry, idx) =>
+        idx === currentMonthIndex
+          ? { ...entry, count: entry.count + 1 }
+          : entry,
+      );
+      writeStorage(VISITORS_KEY, updated);
+      return updated;
+    }
+    return stored;
+  });
 
   useEffect(() => {
     writeStorage(PRODUCTS_KEY, products);
@@ -332,6 +368,10 @@ export function StoreProvider({ children }) {
     writeStorage(COLLECTIONS_KEY, collections);
   }, [collections]);
 
+  useEffect(() => {
+    writeStorage(VISITORS_KEY, monthlyVisitors);
+  }, [monthlyVisitors]);
+
   // Keep open tabs (e.g. Home storefront + /admin) live-synced via storage events.
   useEffect(() => {
     const handleStorage = (event) => {
@@ -345,6 +385,8 @@ export function StoreProvider({ children }) {
         );
       } else if (event.key === COLLECTIONS_KEY) {
         setCollections(readStorage(COLLECTIONS_KEY, defaultCollections));
+      } else if (event.key === VISITORS_KEY) {
+        setMonthlyVisitors(readStorage(VISITORS_KEY, DEFAULT_MONTHLY_VISITORS));
       }
     };
     window.addEventListener("storage", handleStorage);
@@ -357,6 +399,7 @@ export function StoreProvider({ children }) {
       orders,
       shippingDestinations,
       collections,
+      monthlyVisitors,
       addProduct(product) {
         const baseId = slugify(product.name) || `product-${Date.now()}`;
         setProducts((current) => {
@@ -565,7 +608,7 @@ export function StoreProvider({ children }) {
         setCollections((current) => current.filter((item) => item.id !== id));
       },
     }),
-    [products, orders, shippingDestinations, collections],
+    [products, orders, shippingDestinations, collections, monthlyVisitors],
   );
 
   return (
