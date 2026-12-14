@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, Clock, Copy, Package, Truck } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Clock,
+  Copy,
+  Package,
+  Search,
+  Truck,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router";
 import { useStore } from "../context/StoreContext";
 
 const formatNaira = (amount = 0) =>
@@ -80,7 +89,7 @@ function TrackContent({ order, title }) {
   return (
     <section
       aria-label="Order tracking"
-      className="w-full space-y-4 rounded-3xl bg-[#202020] p-4 font-sans text-[#f3f0e9] md:mt-40 md:p-6 lg:mt-20"
+      className="w-full space-y-4 rounded-3xl bg-[#202020] p-4 font-sans text-[#f3f0e9] md:p-6"
     >
       {title && (
         <h1 className="px-1 pb-1 font-sans text-sm font-medium text-white">
@@ -158,7 +167,7 @@ function TrackContent({ order, title }) {
           <ol className="mt-4 space-y-4">
             {timeline.map((event, index) => (
               <li
-                key={`${event.date}-${event.title}`}
+                key={`${event.date}-${event.time}-${event.title}-${index}`}
                 className="grid grid-cols-[5.5rem_1fr] gap-3"
               >
                 <div className="text-xs text-white/55">
@@ -266,13 +275,13 @@ function TrackContent({ order, title }) {
                 <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-[#E0B790]">
                   {formatNaira(item.price)}
                   {item.href ? (
-                    <a
-                      href={item.href}
+                    <Link
+                      to={item.href}
                       aria-label={`View ${item.name}`}
                       className="grid size-5 place-items-center rounded-full bg-[#E0B790] text-[#202020]"
                     >
                       <ArrowUpRight aria-hidden="true" className="size-3" />
-                    </a>
+                    </Link>
                   ) : null}
                 </p>
               </div>
@@ -313,78 +322,86 @@ function TrackContent({ order, title }) {
 }
 
 export default function TrackOrder({ order, title = "Billing Orders" }) {
-  const { orders } = useStore();
-  // Show the supplied order, or fall back to the first store order / sample order.
+  const { orders, loading } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get("id") || "";
+  const [query, setQuery] = useState(initialQuery);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const matchedOrder = normalizedQuery
+    ? orders.find(
+        (o) =>
+          o.id?.toLowerCase() === normalizedQuery ||
+          o.shipment?.trackingNumber?.toLowerCase() === normalizedQuery,
+      )
+    : orders[0];
+
   const orderToShow =
-    order && Object.keys(order).length > 0
-      ? order
-      : orders[0] || SAMPLE_ORDER;
+    order && Object.keys(order).length > 0 ? order : matchedOrder;
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      setSearchParams({ id: trimmed });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   return (
-    <main className="min-h-screen bg-[#202020] text-[#f3f0e9]">
-      <TrackContent order={orderToShow} title={title} />
+    <main className="min-h-screen bg-[#202020] pb-16 pt-28 text-[#f3f0e9] md:pt-36">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <form
+          onSubmit={handleSearch}
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#292929] p-3"
+        >
+          <Search aria-hidden="true" className="ml-2 size-4 text-white/45" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Enter Order ID (e.g. ORD-123456) or Tracking No"
+            className="min-w-[200px] flex-1 bg-transparent px-2 py-1.5 font-sans text-sm text-white placeholder:text-white/40 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="rounded-full bg-[#06503A] px-5 py-2 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+          >
+            Track order
+          </button>
+        </form>
+
+        {orderToShow ? (
+          <TrackContent order={orderToShow} title={title} />
+        ) : (
+          <section className="rounded-3xl border border-white/10 bg-[#292929] px-6 py-16 text-center">
+            <Package className="mx-auto size-10 text-white/25" />
+            <h1 className="mt-4 font-serif text-2xl font-normal text-white">
+              {loading
+                ? "Loading orders..."
+                : normalizedQuery
+                  ? "No matching order found"
+                  : "No orders placed yet"}
+            </h1>
+            <p className="mt-2 font-sans text-xs text-white/55">
+              {loading
+                ? "Syncing live order data from Firebase."
+                : normalizedQuery
+                  ? "Double-check your Order ID or tracking number and try again."
+                  : "Once an order is placed at checkout, its live status will appear here."}
+            </p>
+            {!loading && (
+              <Link
+                to="/shop"
+                className="mt-6 inline-flex rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+              >
+                Explore fragrances
+              </Link>
+            )}
+          </section>
+        )}
+      </div>
     </main>
   );
 }
-
-/* ------------------------------------------------------------------
- * Example order for local testing. Pass this to <TrackOrder order={...} />
- * to see the full layout. It also serves as the blurred backdrop when no order exists.
- * ------------------------------------------------------------------ */
-export const SAMPLE_ORDER = {
-  statusMessage: "Be patient, your package is on the way",
-  origin: "Oshodi, Lagos",
-  destination: "Maigero, Kaduna",
-  progress: 70,
-  estimatedArrival: "29 December 2026",
-  deliveryDays: 5,
-  timeline: [
-    {
-      date: "26 Nov",
-      time: "06:00",
-      title: "Your package is packed by the courier",
-      location: "Oshodi, Lagos",
-    },
-    {
-      date: "30 Nov",
-      time: "06:00",
-      title: "Shipment has been created",
-      location: "Oshodi, Lagos",
-    },
-    {
-      date: "30 Nov",
-      time: "06:00",
-      title: "Order placed",
-      location: "Oshodi, Lagos",
-    },
-  ],
-  shipment: {
-    carrier: "Eauphoria Nigeria",
-    carrierAddress: "Eauphoria Registration and Training office",
-    recipient: "Kennedy Kenechukwudi",
-    trackingNumber: "08785547326r32",
-    deliveryAddress: "Maigero, Kaduna",
-  },
-  items: [
-    {
-      id: "1",
-      name: "Premium women's set",
-      notes: "Oud, bergamot, amber",
-      price: 17000,
-      quantity: 2,
-      image: "",
-      href: "/shop/premium-womens-set",
-    },
-    {
-      id: "2",
-      name: "Premium men's set",
-      notes: "Cedar, vetiver, musk",
-      price: 25000,
-      quantity: 1,
-      image: "",
-      href: "/shop/premium-mens-set",
-    },
-  ],
-  shippingFee: 3000,
-  discount: 1000,
-};

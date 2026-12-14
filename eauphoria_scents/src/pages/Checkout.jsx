@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Banknote, CreditCard, Wallet } from "lucide-react";
+import { ArrowLeft, Banknote, CheckCircle2, CreditCard, Wallet } from "lucide-react";
 import { Link } from "react-router";
 import { siGooglepay, siPaypal } from "simple-icons";
 import { useCart } from "../context/CartContext";
@@ -54,21 +54,28 @@ function PaymentMark({ method }) {
 }
 
 function Checkout() {
-  const { items, count } = useCart();
-  const { shippingDestinations: destinations } = useStore();
+  const { items, count, clearCart } = useCart();
+  const { shippingDestinations: destinations, createOrder } = useStore();
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const [paymentMethod, setPaymentMethod] = useState("paypal");
+  const [paymentMethod, setPaymentMethod] = useState("cash");
   const [destinationName, setDestinationName] = useState(
     () => destinations[0]?.name ?? "Lagos State",
   );
+  const [recipient, setRecipient] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
   const [cardAdded, setCardAdded] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState(null);
   const [notice, setNotice] = useState("");
+
   const destination =
     destinations.find((item) => item.name === destinationName) ??
-    destinations[0];
+    destinations[0] ?? { name: "Lagos State", fee: 0 };
   const total = subtotal + destination.fee;
 
   const handleAddCard = (event) => {
@@ -78,13 +85,95 @@ function Checkout() {
     setNotice("");
   };
 
-  const handleConfirm = () => {
-    setNotice(
-      paymentMethod === "cash"
-        ? "Order placement is not available yet. Your order has not been placed."
-        : "Secure payment is not connected yet. You have not been charged.",
-    );
+  const handleConfirm = async () => {
+    if (!recipient.trim()) {
+      setNotice("Please enter your full name for delivery.");
+      return;
+    }
+    if (!deliveryAddress.trim()) {
+      setNotice("Please enter your delivery address.");
+      return;
+    }
+
+    const paymentLabel =
+      paymentMethod === "card"
+        ? "Card"
+        : (paymentMethods.find((m) => m.id === paymentMethod)?.label ??
+          "Cash on delivery");
+
+    setSubmitting(true);
+    setNotice("");
+    try {
+      const order = await createOrder({
+        recipient,
+        phone,
+        email,
+        deliveryAddress,
+        destinationName: destination.name,
+        shippingFee: destination.fee,
+        paymentMethod: paymentLabel,
+        items,
+        discount: 0,
+      });
+      clearCart();
+      setPlacedOrder(order);
+    } catch (err) {
+      setNotice(
+        err?.message || "Could not place your order. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (placedOrder) {
+    return (
+      <main className="min-h-screen bg-[#202020] px-4 pb-16 pt-10 text-[#f3f0e9] sm:px-8 sm:pt-14">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-[#292929] p-7 text-center sm:p-10">
+          <CheckCircle2 className="mx-auto size-12 text-[#E0B790]" />
+          <p className="mt-4 text-[10px] uppercase tracking-[0.3em] text-[#E0B790]">
+            Order confirmed
+          </p>
+          <h1 className="mt-2 font-serif text-3xl font-normal sm:text-4xl">
+            Thank you, {placedOrder.shipment?.recipient}
+          </h1>
+          <p className="mt-3 text-sm text-white/65">
+            Your order has been saved and is now being prepared for dispatch.
+          </p>
+          <dl className="mx-auto mt-6 max-w-md space-y-2.5 rounded-xl border border-white/10 bg-[#202020] p-4 text-left text-xs">
+            <div className="flex justify-between">
+              <dt className="text-white/50">Order ID</dt>
+              <dd className="font-semibold text-white">{placedOrder.id}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-white/50">Tracking Number</dt>
+              <dd className="font-semibold text-[#E0B790]">
+                {placedOrder.shipment?.trackingNumber}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-white/50">Estimated Arrival</dt>
+              <dd className="text-white">{placedOrder.estimatedArrival}</dd>
+            </div>
+          </dl>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={`/track-order?id=${encodeURIComponent(placedOrder.id)}`}
+              className="inline-flex rounded-full bg-[#06503A] px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+            >
+              Track your order
+            </Link>
+            <Link
+              to="/shop"
+              className="inline-flex rounded-full border border-white/15 px-6 py-3 text-sm text-white/80 transition hover:border-[#E0B790] hover:text-[#E0B790]"
+            >
+              Continue shopping
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -149,7 +238,74 @@ function Checkout() {
             delay={0.12}
             className="rounded-2xl border border-white/10 bg-[#292929] p-5 sm:p-7"
           >
-            <fieldset>
+            <div className="border-b border-white/10 pb-6">
+              <h2 className="font-serif text-2xl font-normal">
+                Delivery details
+              </h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="block text-xs text-white/75">
+                  Full name <span className="text-[#E0B790]">*</span>
+                  <input
+                    type="text"
+                    required
+                    value={recipient}
+                    onChange={(e) => {
+                      setRecipient(e.target.value);
+                      setNotice("");
+                    }}
+                    placeholder="Recipient full name"
+                    className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs text-white/75">
+                  Phone number
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="080..."
+                    className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs text-white/75 sm:col-span-2">
+                  Email address (optional)
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs text-white/75 sm:col-span-2">
+                  Delivery address <span className="text-[#E0B790]">*</span>
+                  <input
+                    type="text"
+                    required
+                    value={deliveryAddress}
+                    onChange={(e) => {
+                      setDeliveryAddress(e.target.value);
+                      setNotice("");
+                    }}
+                    placeholder="Street address, area, city"
+                    className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
+                  />
+                </label>
+              </div>
+              <div className="mt-4 block text-xs text-white/70">
+                <span className="block">Shipping destination</span>
+                <CustomSelect
+                  ariaLabel="Shipping destination"
+                  variant="dark"
+                  value={destinationName}
+                  options={destinations.map((item) => item.name)}
+                  onChange={setDestinationName}
+                  className="mt-2"
+                />
+              </div>
+            </div>
+
+            <fieldset className="mt-6">
               <legend className="font-serif text-2xl font-normal">
                 Select payment method
               </legend>
@@ -201,8 +357,7 @@ function Checkout() {
                 Add new card
               </h2>
               <p className="mt-1 text-[11px] leading-relaxed text-white/45">
-                This demo does not send or store card details. Secure payments
-                are not available yet.
+                Card numbers are never stored in the database.
               </p>
               <div className="mt-5 space-y-4">
                 <label className="block text-xs text-white/75">
@@ -268,18 +423,6 @@ function Checkout() {
                 {cardAdded ? "Update card selection" : "Use this card"}
               </button>
             </form>
-
-            <div className="mt-7 block text-xs text-white/70">
-              <span className="block">Shipping destination</span>
-              <CustomSelect
-                ariaLabel="Shipping destination"
-                variant="dark"
-                value={destinationName}
-                options={destinations.map((item) => item.name)}
-                onChange={setDestinationName}
-                className="mt-2"
-              />
-            </div>
           </FlowSection>
 
           <FlowSection
@@ -317,12 +460,17 @@ function Checkout() {
             </dl>
             <button
               type="button"
+              disabled={submitting}
               onClick={handleConfirm}
-              className="mt-6 w-full rounded-full bg-[#06503A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+              className="mt-6 w-full rounded-full bg-[#06503A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              Confirm payment
+              {submitting ? "Placing order..." : "Place order"}
             </button>
-            <p role="status" aria-live="polite" className="mt-3 min-h-5 text-center text-xs text-[#E0B790]">
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 min-h-5 text-center text-xs text-[#E0B790]"
+            >
               {notice}
             </p>
           </FlowSection>

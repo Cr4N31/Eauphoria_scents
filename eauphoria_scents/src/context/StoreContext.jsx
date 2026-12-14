@@ -1,31 +1,44 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
+import { db } from "../lib/firebase";
 import { shop as defaultProducts } from "../data/shop";
 import { collections as defaultCollections } from "../data/collection";
 
 const StoreContext = createContext(null);
 
-const PRODUCTS_KEY = "eauphoria-products";
-const ORDERS_KEY = "eauphoria-orders";
-const SHIPPING_KEY = "eauphoria-shipping-fees";
-const COLLECTIONS_KEY = "eauphoria-collections";
-const VISITORS_KEY = "eauphoria-visitors";
 const VISITOR_SESSION_KEY = "eauphoria-visitor-counted";
 
-const DEFAULT_MONTHLY_VISITORS = [
-  { month: "Jan", count: 420 },
-  { month: "Feb", count: 510 },
-  { month: "Mar", count: 640 },
-  { month: "Apr", count: 590 },
-  { month: "May", count: 720 },
-  { month: "Jun", count: 815 },
-  { month: "Jul", count: 790 },
-  { month: "Aug", count: 910 },
-  { month: "Sep", count: 980 },
-  { month: "Oct", count: 1120 },
-  { month: "Nov", count: 1290 },
-  { month: "Dec", count: 1460 },
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
+
+const EMPTY_MONTHLY_VISITORS = MONTH_NAMES.map((month) => ({
+  month,
+  count: 0,
+}));
 
 export const ORDER_STATUS_CONFIG = {
   Processing: {
@@ -58,247 +71,8 @@ export const DEFAULT_SHIPPING_DESTINATIONS = [
   { name: "Other states", fee: 5000 },
 ];
 
-export const DEFAULT_ORDERS = [
-  {
-    id: "ORD-1042",
-    status: "In Transit",
-    statusMessage: "Be patient, your package is on the way",
-    origin: "Oshodi, Lagos",
-    destination: "Maigero, Kaduna",
-    progress: 70,
-    estimatedArrival: "29 December 2026",
-    deliveryDays: 5,
-    createdAt: "2026-12-10",
-    paymentMethod: "PayPal",
-    timeline: [
-      {
-        date: "26 Nov",
-        time: "06:00",
-        title: "Your package is packed by the courier",
-        location: "Oshodi, Lagos",
-      },
-      {
-        date: "30 Nov",
-        time: "06:00",
-        title: "Shipment has been created",
-        location: "Oshodi, Lagos",
-      },
-      {
-        date: "30 Nov",
-        time: "06:00",
-        title: "Order placed",
-        location: "Oshodi, Lagos",
-      },
-    ],
-    shipment: {
-      carrier: "Eauphoria Nigeria",
-      carrierAddress: "Eauphoria Registration and Training office",
-      recipient: "Kennedy Kenechukwudi",
-      trackingNumber: "08785547326r32",
-      deliveryAddress: "Maigero, Kaduna",
-    },
-    items: [
-      {
-        id: "1",
-        name: "Premium women's set",
-        notes: "Oud, bergamot, amber",
-        price: 17000,
-        quantity: 2,
-        image: "",
-        href: "/shop",
-      },
-      {
-        id: "2",
-        name: "Premium men's set",
-        notes: "Cedar, vetiver, musk",
-        price: 25000,
-        quantity: 1,
-        image: "",
-        href: "/shop",
-      },
-    ],
-    shippingFee: 3000,
-    discount: 1000,
-  },
-  {
-    id: "ORD-1043",
-    status: "Processing",
-    statusMessage: "Order received and being prepared",
-    origin: "Oshodi, Lagos",
-    destination: "Lekki Phase 1, Lagos",
-    progress: 20,
-    estimatedArrival: "15 December 2026",
-    deliveryDays: 2,
-    createdAt: "2026-12-13",
-    paymentMethod: "Mastercard",
-    timeline: [
-      {
-        date: "13 Dec",
-        time: "11:20",
-        title: "Order placed",
-        location: "Lekki Phase 1, Lagos",
-      },
-    ],
-    shipment: {
-      carrier: "Eauphoria Express",
-      carrierAddress: "Victoria Island Dispatch Hub, Lagos",
-      recipient: "Amaka Okafor",
-      trackingNumber: "EAUPH-9920418",
-      deliveryAddress: "14 Admiralty Way, Lekki Phase 1, Lagos",
-    },
-    items: [
-      {
-        id: "oil-perfume",
-        name: "Oil Perfume",
-        notes: "Oil perfumes",
-        price: 12000,
-        quantity: 2,
-        image: "/assets/img/oilperfumes.webp",
-        href: "/product/oil-perfume",
-      },
-      {
-        id: "diffuser",
-        name: "Home Diffuser",
-        notes: "Diffusers",
-        price: 18000,
-        quantity: 1,
-        image: "/assets/img/diffuser.png",
-        href: "/product/diffuser",
-      },
-    ],
-    shippingFee: 3000,
-    discount: 0,
-  },
-  {
-    id: "ORD-1041",
-    status: "Delivered",
-    statusMessage: "Delivered to recipient",
-    origin: "Oshodi, Lagos",
-    destination: "Wuse II, Abuja",
-    progress: 100,
-    estimatedArrival: "11 December 2026",
-    deliveryDays: 0,
-    createdAt: "2026-12-08",
-    paymentMethod: "Google Pay",
-    timeline: [
-      {
-        date: "11 Dec",
-        time: "14:45",
-        title: "Delivered to recipient",
-        location: "Wuse II, Abuja",
-      },
-      {
-        date: "09 Dec",
-        time: "09:15",
-        title: "Dispatched from Lagos hub",
-        location: "Oshodi, Lagos",
-      },
-      {
-        date: "08 Dec",
-        time: "16:30",
-        title: "Order placed",
-        location: "Wuse II, Abuja",
-      },
-    ],
-    shipment: {
-      carrier: "Eauphoria Nigeria",
-      carrierAddress: "Abuja Regional Hub, Wuse II",
-      recipient: "Tunde Adeyemi",
-      trackingNumber: "EAUPH-8812034",
-      deliveryAddress: "Plot 28 Aminu Kano Crescent, Wuse II, Abuja",
-    },
-    items: [
-      {
-        id: "dior-homme-intense",
-        name: "Dior Homme Intense",
-        notes: "Perfumes",
-        price: 12000,
-        quantity: 1,
-        image: "/assets/Dior.png",
-        href: "/product/dior-homme-intense",
-      },
-      {
-        id: "ajmal-oud-of-dubai",
-        name: "Ajmal Oud of Dubai",
-        notes: "Perfumes",
-        price: 12000,
-        quantity: 1,
-        image: "/assets/Ajmal Oud of Dubai Perfume for Men 1.png",
-        href: "/product/ajmal-oud-of-dubai",
-      },
-    ],
-    shippingFee: 4000,
-    discount: 0,
-  },
-  {
-    id: "ORD-1040",
-    status: "Packed",
-    statusMessage: "Your package is packed and ready for dispatch",
-    origin: "Oshodi, Lagos",
-    destination: "GRA, Port Harcourt",
-    progress: 45,
-    estimatedArrival: "17 December 2026",
-    deliveryDays: 4,
-    createdAt: "2026-12-12",
-    paymentMethod: "Cash on delivery",
-    timeline: [
-      {
-        date: "13 Dec",
-        time: "08:40",
-        title: "Your package is packed by the courier",
-        location: "Oshodi, Lagos",
-      },
-      {
-        date: "12 Dec",
-        time: "19:10",
-        title: "Order placed",
-        location: "GRA, Port Harcourt",
-      },
-    ],
-    shipment: {
-      carrier: "Eauphoria Nigeria",
-      carrierAddress: "Eauphoria Registration and Training office",
-      recipient: "Chidinma Eze",
-      trackingNumber: "EAUPH-7745190",
-      deliveryAddress: "22 Tombia Extension, GRA Phase 2, Port Harcourt",
-    },
-    items: [
-      {
-        id: "roja-danger-pour-homme",
-        name: "Roja Parfums Danger, Pour Homme",
-        notes: "Perfumes",
-        price: 12000,
-        quantity: 2,
-        image: "/assets/Roja Parfums Danger, Pour Homme 1.png",
-        href: "/product/roja-danger-pour-homme",
-      },
-    ],
-    shippingFee: 5000,
-    discount: 0,
-  },
-];
-
-function writeStorage(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore storage quota errors so the UI remains responsive.
-  }
-}
-
-function readStorage(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 function slugify(text) {
-  return text
+  return String(text || "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
@@ -319,78 +93,228 @@ function formatNowParts() {
   return { date, time };
 }
 
+function estimateDelivery(destinationName = "") {
+  const lower = destinationName.toLowerCase();
+  const deliveryDays = lower.includes("lagos")
+    ? 2
+    : lower.includes("abuja")
+      ? 3
+      : 5;
+  const arrivalDate = new Date();
+  arrivalDate.setDate(arrivalDate.getDate() + deliveryDays);
+  const estimatedArrival = arrivalDate.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return { deliveryDays, estimatedArrival };
+}
+
+function sortByOrderOrDate(list) {
+  return [...list].sort((a, b) => {
+    const aMs = typeof a.createdAtMs === "number" ? a.createdAtMs : 0;
+    const bMs = typeof b.createdAtMs === "number" ? b.createdAtMs : 0;
+    if (aMs !== bMs) return bMs - aMs;
+    const aOrd = typeof a.sortOrder === "number" ? a.sortOrder : 9999;
+    const bOrd = typeof b.sortOrder === "number" ? b.sortOrder : 9999;
+    return aOrd - bOrd;
+  });
+}
+
 export function StoreProvider({ children }) {
-  const [products, setProducts] = useState(() =>
-    readStorage(PRODUCTS_KEY, defaultProducts),
+  const [products, setProducts] = useState(defaultProducts);
+  const [orders, setOrders] = useState([]);
+  const [shippingDestinations, setShippingDestinations] = useState(
+    DEFAULT_SHIPPING_DESTINATIONS,
   );
-  const [orders, setOrders] = useState(() =>
-    readStorage(ORDERS_KEY, DEFAULT_ORDERS),
+  const [collections, setCollections] = useState(defaultCollections);
+  const [monthlyVisitors, setMonthlyVisitors] = useState(
+    EMPTY_MONTHLY_VISITORS,
   );
-  const [shippingDestinations, setShippingDestinations] = useState(() =>
-    readStorage(SHIPPING_KEY, DEFAULT_SHIPPING_DESTINATIONS),
-  );
-  const [collections, setCollections] = useState(() =>
-    readStorage(COLLECTIONS_KEY, defaultCollections),
-  );
-  const [monthlyVisitors, setMonthlyVisitors] = useState(() => {
-    const stored = readStorage(VISITORS_KEY, DEFAULT_MONTHLY_VISITORS);
+  const [loading, setLoading] = useState(true);
+  const [syncError, setSyncError] = useState("");
+
+  const productsRef = useRef(products);
+  const ordersRef = useRef(orders);
+  const shippingRef = useRef(shippingDestinations);
+  const collectionsRef = useRef(collections);
+
+  useEffect(() => {
+    productsRef.current = products;
+  }, [products]);
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
+  useEffect(() => {
+    shippingRef.current = shippingDestinations;
+  }, [shippingDestinations]);
+  useEffect(() => {
+    collectionsRef.current = collections;
+  }, [collections]);
+
+  // One-time initial seed of catalog/collections/shipping into Firestore if empty,
+  // plus real-time listeners for all collections.
+  useEffect(() => {
+    let active = true;
+    const year = new Date().getFullYear();
+    const visitorsDocRef = doc(db, "analytics", `visitors-${year}`);
+    const shippingDocRef = doc(db, "settings", "shipping");
+    const initMetaRef = doc(db, "meta", "storeInit");
+
+    const handleSnapshotError = (err) => {
+      if (!active) return;
+      console.error("Firestore sync error:", err);
+      setSyncError(
+        err?.message || "Unable to connect to Firebase Firestore.",
+      );
+      setLoading(false);
+    };
+
+    const seedIfNeeded = async () => {
+      try {
+        const metaSnap = await getDoc(initMetaRef);
+        const meta = metaSnap.exists() ? metaSnap.data() : {};
+        const updates = {};
+
+        if (!meta.productsSeeded) {
+          const prodSnap = await getDocs(collection(db, "products"));
+          if (prodSnap.empty) {
+            const batch = writeBatch(db);
+            defaultProducts.forEach((item, index) => {
+              batch.set(doc(db, "products", item.id), {
+                ...item,
+                sortOrder: index,
+              });
+            });
+            await batch.commit();
+          }
+          updates.productsSeeded = true;
+        }
+
+        if (!meta.collectionsSeeded) {
+          const colSnap = await getDocs(collection(db, "collections"));
+          if (colSnap.empty) {
+            const batch = writeBatch(db);
+            defaultCollections.forEach((item, index) => {
+              batch.set(doc(db, "collections", item.id), {
+                ...item,
+                sortOrder: index,
+              });
+            });
+            await batch.commit();
+          }
+          updates.collectionsSeeded = true;
+        }
+
+        if (!meta.shippingSeeded) {
+          const shipSnap = await getDoc(shippingDocRef);
+          if (!shipSnap.exists()) {
+            await setDoc(shippingDocRef, {
+              destinations: DEFAULT_SHIPPING_DESTINATIONS,
+            });
+          }
+          updates.shippingSeeded = true;
+        }
+
+        if (Object.keys(updates).length > 0) {
+          await setDoc(initMetaRef, updates, { merge: true });
+        }
+      } catch (err) {
+        handleSnapshotError(err);
+      }
+    };
+
+    seedIfNeeded();
+
+    // Record real storefront visit once per browser session (excluding /admin).
     if (
       typeof window !== "undefined" &&
       !window.location.pathname.startsWith("/admin") &&
       !sessionStorage.getItem(VISITOR_SESSION_KEY)
     ) {
       sessionStorage.setItem(VISITOR_SESSION_KEY, "1");
-      const currentMonthIndex = new Date().getMonth();
-      const updated = stored.map((entry, idx) =>
-        idx === currentMonthIndex
-          ? { ...entry, count: entry.count + 1 }
-          : entry,
-      );
-      writeStorage(VISITORS_KEY, updated);
-      return updated;
+      const currentMonthName = MONTH_NAMES[new Date().getMonth()];
+      setDoc(
+        visitorsDocRef,
+        { [currentMonthName]: increment(1) },
+        { merge: true },
+      ).catch((err) => {
+        console.error("Failed to record visitor:", err);
+      });
     }
-    return stored;
-  });
 
-  useEffect(() => {
-    writeStorage(PRODUCTS_KEY, products);
-  }, [products]);
+    const unsubProducts = onSnapshot(
+      collection(db, "products"),
+      (snapshot) => {
+        if (!active) return;
+        const next = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setProducts(sortByOrderOrDate(next));
+        setSyncError("");
+        setLoading(false);
+      },
+      handleSnapshotError,
+    );
 
-  useEffect(() => {
-    writeStorage(ORDERS_KEY, orders);
-  }, [orders]);
+    const unsubOrders = onSnapshot(
+      collection(db, "orders"),
+      (snapshot) => {
+        if (!active) return;
+        const next = snapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        setOrders(next);
+        setSyncError("");
+        setLoading(false);
+      },
+      handleSnapshotError,
+    );
 
-  useEffect(() => {
-    writeStorage(SHIPPING_KEY, shippingDestinations);
-  }, [shippingDestinations]);
+    const unsubCollections = onSnapshot(
+      collection(db, "collections"),
+      (snapshot) => {
+        if (!active) return;
+        const next = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setCollections(sortByOrderOrDate(next));
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
 
-  useEffect(() => {
-    writeStorage(COLLECTIONS_KEY, collections);
-  }, [collections]);
+    const unsubShipping = onSnapshot(
+      shippingDocRef,
+      (snapshot) => {
+        if (!active) return;
+        const data = snapshot.data();
+        if (Array.isArray(data?.destinations) && data.destinations.length > 0) {
+          setShippingDestinations(data.destinations);
+        }
+      },
+      handleSnapshotError,
+    );
 
-  useEffect(() => {
-    writeStorage(VISITORS_KEY, monthlyVisitors);
-  }, [monthlyVisitors]);
-
-  // Keep open tabs (e.g. Home storefront + /admin) live-synced via storage events.
-  useEffect(() => {
-    const handleStorage = (event) => {
-      if (event.key === PRODUCTS_KEY) {
-        setProducts(readStorage(PRODUCTS_KEY, defaultProducts));
-      } else if (event.key === ORDERS_KEY) {
-        setOrders(readStorage(ORDERS_KEY, DEFAULT_ORDERS));
-      } else if (event.key === SHIPPING_KEY) {
-        setShippingDestinations(
-          readStorage(SHIPPING_KEY, DEFAULT_SHIPPING_DESTINATIONS),
+    const unsubVisitors = onSnapshot(
+      visitorsDocRef,
+      (snapshot) => {
+        if (!active) return;
+        const data = snapshot.data() || {};
+        setMonthlyVisitors(
+          MONTH_NAMES.map((month) => ({
+            month,
+            count: Number(data[month]) || 0,
+          })),
         );
-      } else if (event.key === COLLECTIONS_KEY) {
-        setCollections(readStorage(COLLECTIONS_KEY, defaultCollections));
-      } else if (event.key === VISITORS_KEY) {
-        setMonthlyVisitors(readStorage(VISITORS_KEY, DEFAULT_MONTHLY_VISITORS));
-      }
+      },
+      handleSnapshotError,
+    );
+
+    return () => {
+      active = false;
+      unsubProducts();
+      unsubOrders();
+      unsubCollections();
+      unsubShipping();
+      unsubVisitors();
     };
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   const value = useMemo(
@@ -400,121 +324,189 @@ export function StoreProvider({ children }) {
       shippingDestinations,
       collections,
       monthlyVisitors,
-      addProduct(product) {
+      loading,
+      syncError,
+      async addProduct(product) {
         const baseId = slugify(product.name) || `product-${Date.now()}`;
-        setProducts((current) => {
-          const idExists = current.some((item) => item.id === baseId);
-          const id = idExists ? `${baseId}-${Date.now().toString().slice(-4)}` : baseId;
-          return [
-            {
-              id,
-              name: product.name.trim(),
-              category: product.category,
-              price: Number(product.price) || 0,
-              image: product.image.trim() || "/assets/img/oilperfumes.webp",
-              status: product.status?.length ? product.status : ["Popular"],
-              description: product.description.trim(),
-            },
-            ...current,
-          ];
+        const idExists = productsRef.current.some((item) => item.id === baseId);
+        const id = idExists
+          ? `${baseId}-${Date.now().toString().slice(-4)}`
+          : baseId;
+        const newProduct = {
+          id,
+          name: product.name.trim(),
+          category: product.category,
+          price: Number(product.price) || 0,
+          image: product.image.trim() || "/assets/img/oilperfumes.webp",
+          status: product.status?.length ? product.status : ["Popular"],
+          description: product.description.trim(),
+          createdAtMs: Date.now(),
+        };
+        await setDoc(doc(db, "products", id), newProduct);
+        return newProduct;
+      },
+      async updateProduct(id, updates) {
+        const current = productsRef.current.find((item) => item.id === id);
+        if (!current) return;
+        const next = {
+          ...current,
+          ...updates,
+          price: Number(updates.price ?? current.price) || 0,
+        };
+        await setDoc(doc(db, "products", id), next, { merge: true });
+      },
+      async deleteProduct(id) {
+        await deleteDoc(doc(db, "products", id));
+      },
+      async resetProducts() {
+        const existingSnap = await getDocs(collection(db, "products"));
+        const batch = writeBatch(db);
+        existingSnap.docs.forEach((d) => batch.delete(d.ref));
+        defaultProducts.forEach((item, index) => {
+          batch.set(doc(db, "products", item.id), {
+            ...item,
+            sortOrder: index,
+          });
         });
+        await batch.commit();
       },
-      updateProduct(id, updates) {
-        setProducts((current) =>
-          current.map((item) =>
-            item.id === id
-              ? {
-                  ...item,
-                  ...updates,
-                  price: Number(updates.price ?? item.price) || 0,
-                }
-              : item,
-          ),
-        );
+      async createOrder({
+        recipient,
+        phone = "",
+        email = "",
+        deliveryAddress,
+        destinationName,
+        shippingFee = 0,
+        paymentMethod = "Cash on delivery",
+        items = [],
+        discount = 0,
+      }) {
+        const now = new Date();
+        const { date, time } = formatNowParts();
+        const id = `ORD-${Date.now().toString().slice(-6)}`;
+        const trackingNumber = `EAUPH-${Date.now().toString().slice(-7)}`;
+        const { deliveryDays, estimatedArrival } =
+          estimateDelivery(destinationName);
+        const cleanAddress = (deliveryAddress || destinationName || "").trim();
+        const cleanDestination = destinationName || cleanAddress;
+
+        const order = {
+          id,
+          status: "Processing",
+          statusMessage: ORDER_STATUS_CONFIG.Processing.message,
+          origin: "Oshodi, Lagos",
+          destination: cleanDestination,
+          progress: ORDER_STATUS_CONFIG.Processing.progress,
+          estimatedArrival,
+          deliveryDays,
+          createdAt: now.toISOString().slice(0, 10),
+          createdAtMs: now.getTime(),
+          paymentMethod,
+          timeline: [
+            {
+              date,
+              time,
+              title: "Order placed",
+              location: cleanAddress || cleanDestination,
+            },
+          ],
+          shipment: {
+            carrier: "Eauphoria Nigeria",
+            carrierAddress: "Eauphoria Registration and Training office",
+            recipient: (recipient || "Customer").trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            trackingNumber,
+            deliveryAddress: cleanAddress || cleanDestination,
+          },
+          items: items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            notes: item.category || item.notes || "",
+            price: Number(item.price) || 0,
+            quantity: Number(item.quantity) || 1,
+            image: item.image || "",
+            href: item.id ? `/product/${item.id}` : "/shop",
+          })),
+          shippingFee: Number(shippingFee) || 0,
+          discount: Number(discount) || 0,
+        };
+
+        await setDoc(doc(db, "orders", id), order);
+        return order;
       },
-      deleteProduct(id) {
-        setProducts((current) => current.filter((item) => item.id !== id));
-      },
-      resetProducts() {
-        setProducts(defaultProducts);
-      },
-      updateOrderStatus(id, nextStatus) {
+      async updateOrderStatus(id, nextStatus) {
         const config = ORDER_STATUS_CONFIG[nextStatus];
         if (!config) return;
+        const order = ordersRef.current.find((o) => o.id === id);
+        if (!order) return;
         const { date, time } = formatNowParts();
-        setOrders((current) =>
-          current.map((order) => {
-            if (order.id !== id) return order;
-            return {
-              ...order,
-              status: nextStatus,
-              statusMessage: config.message,
-              progress: config.progress,
-              deliveryDays:
-                nextStatus === "Delivered" || nextStatus === "Cancelled"
-                  ? 0
-                  : order.deliveryDays,
-              timeline: [
-                {
-                  date,
-                  time,
-                  title: `Status updated to ${nextStatus}`,
-                  location:
-                    nextStatus === "Delivered"
-                      ? order.destination
-                      : order.origin,
-                },
-                ...order.timeline,
-              ],
-            };
-          }),
-        );
+        const nextTimeline = [
+          {
+            date,
+            time,
+            title: `Status updated to ${nextStatus}`,
+            location:
+              nextStatus === "Delivered" ? order.destination : order.origin,
+          },
+          ...(order.timeline || []),
+        ];
+        await updateDoc(doc(db, "orders", id), {
+          status: nextStatus,
+          statusMessage: config.message,
+          progress: config.progress,
+          deliveryDays:
+            nextStatus === "Delivered" || nextStatus === "Cancelled"
+              ? 0
+              : order.deliveryDays,
+          timeline: nextTimeline,
+        });
       },
-      addOrderTimelineEvent(id, title, location) {
+      async addOrderTimelineEvent(id, title, location) {
         if (!title.trim()) return;
+        const order = ordersRef.current.find((o) => o.id === id);
+        if (!order) return;
         const { date, time } = formatNowParts();
-        setOrders((current) =>
-          current.map((order) =>
-            order.id === id
-              ? {
-                  ...order,
-                  timeline: [
-                    {
-                      date,
-                      time,
-                      title: title.trim(),
-                      location: location.trim() || order.origin,
-                    },
-                    ...order.timeline,
-                  ],
-                }
-              : order,
-          ),
-        );
+        const nextTimeline = [
+          {
+            date,
+            time,
+            title: title.trim(),
+            location: location.trim() || order.origin,
+          },
+          ...(order.timeline || []),
+        ];
+        await updateDoc(doc(db, "orders", id), {
+          timeline: nextTimeline,
+        });
       },
-      deleteOrder(id) {
-        setOrders((current) => current.filter((order) => order.id !== id));
+      async deleteOrder(id) {
+        await deleteDoc(doc(db, "orders", id));
       },
-      resetOrders() {
-        setOrders(DEFAULT_ORDERS);
-      },
-      updateShippingFee(name, fee) {
+      async updateShippingFee(name, fee) {
         const numericFee = Math.max(0, Number(fee) || 0);
-        setShippingDestinations((current) =>
-          current.map((dest) =>
-            dest.name === name ? { ...dest, fee: numericFee } : dest,
-          ),
+        const updated = shippingRef.current.map((dest) =>
+          dest.name === name ? { ...dest, fee: numericFee } : dest,
+        );
+        setShippingDestinations(updated);
+        await setDoc(
+          doc(db, "settings", "shipping"),
+          { destinations: updated },
+          { merge: true },
         );
       },
-      resetShippingFees() {
+      async resetShippingFees() {
         setShippingDestinations(DEFAULT_SHIPPING_DESTINATIONS);
+        await setDoc(doc(db, "settings", "shipping"), {
+          destinations: DEFAULT_SHIPPING_DESTINATIONS,
+        });
       },
-      addCollection(collection) {
-        const cleanName = collection.name.trim();
+      async addCollection(collectionItem) {
+        const cleanName = collectionItem.name.trim();
         const baseId = slugify(cleanName) || `collection-${Date.now()}`;
-        const paragraphs = Array.isArray(collection.description)
-          ? collection.description.filter((p) => p.trim())
-          : String(collection.description || "")
+        const paragraphs = Array.isArray(collectionItem.description)
+          ? collectionItem.description.filter((p) => p.trim())
+          : String(collectionItem.description || "")
               .split(/\n+/)
               .map((p) => p.trim())
               .filter(Boolean);
@@ -531,84 +523,91 @@ export function StoreProvider({ children }) {
           minute: "2-digit",
         })}`;
 
-        setCollections((current) => {
-          const idExists = current.some((item) => item.id === baseId);
-          const id = idExists
-            ? `${baseId}-${Date.now().toString().slice(-4)}`
-            : baseId;
-          return [
-            {
-              id,
-              name: cleanName,
-              description: paragraphs.length
-                ? paragraphs
-                : [`Discover ${cleanName} by Eauphoria Scents.`],
-              price: Number(collection.price) || 12000,
-              image:
-                collection.image?.trim() ||
-                "/assets/Stronger With You Absolutely For Men by Emporio Armani 1.png",
-              theme: {
-                background: collection.theme?.background || "#f4e5dc",
-                accent: collection.theme?.accent || "#a75e3d",
-                ink: collection.theme?.ink || "#492d25",
-              },
-              post: {
-                handle: "Eauphoria",
-                date: postDate,
-                title: `${cleanName} Scents`,
-                caption:
-                  collection.caption?.trim() ||
-                  paragraphs[0] ||
-                  `Discover ${cleanName} by Eauphoria Scents.`,
-                postedOn,
-              },
-            },
-            ...current,
-          ];
-        });
-      },
-      updateCollection(id, updates) {
-        setCollections((current) =>
-          current.map((item) => {
-            if (item.id !== id) return item;
-            const cleanName = (updates.name ?? item.name).trim();
-            const paragraphs = Array.isArray(updates.description)
-              ? updates.description.filter((p) => p.trim())
-              : typeof updates.description === "string"
-                ? updates.description
-                    .split(/\n+/)
-                    .map((p) => p.trim())
-                    .filter(Boolean)
-                : item.description;
-            return {
-              ...item,
-              name: cleanName,
-              description: paragraphs.length ? paragraphs : item.description,
-              price: Number(updates.price ?? item.price) || 0,
-              image: updates.image?.trim() || item.image,
-              theme: {
-                background:
-                  updates.theme?.background || item.theme.background,
-                accent: updates.theme?.accent || item.theme.accent,
-                ink: updates.theme?.ink || item.theme.ink,
-              },
-              post: {
-                ...item.post,
-                title: `${cleanName} Scents`,
-                caption:
-                  updates.caption !== undefined
-                    ? updates.caption.trim() || item.post.caption
-                    : item.post.caption,
-              },
-            };
-          }),
+        const idExists = collectionsRef.current.some(
+          (item) => item.id === baseId,
         );
+        const id = idExists
+          ? `${baseId}-${Date.now().toString().slice(-4)}`
+          : baseId;
+
+        const newCollection = {
+          id,
+          name: cleanName,
+          description: paragraphs.length
+            ? paragraphs
+            : [`Discover ${cleanName} by Eauphoria Scents.`],
+          price: Number(collectionItem.price) || 12000,
+          image:
+            collectionItem.image?.trim() ||
+            "/assets/Stronger With You Absolutely For Men by Emporio Armani 1.png",
+          theme: {
+            background: collectionItem.theme?.background || "#f4e5dc",
+            accent: collectionItem.theme?.accent || "#a75e3d",
+            ink: collectionItem.theme?.ink || "#492d25",
+          },
+          post: {
+            handle: "Eauphoria",
+            date: postDate,
+            title: `${cleanName} Scents`,
+            caption:
+              collectionItem.caption?.trim() ||
+              paragraphs[0] ||
+              `Discover ${cleanName} by Eauphoria Scents.`,
+            postedOn,
+          },
+          createdAtMs: now.getTime(),
+        };
+
+        await setDoc(doc(db, "collections", id), newCollection);
+        return newCollection;
       },
-      deleteCollection(id) {
-        setCollections((current) => current.filter((item) => item.id !== id));
+      async updateCollection(id, updates) {
+        const item = collectionsRef.current.find((c) => c.id === id);
+        if (!item) return;
+        const cleanName = (updates.name ?? item.name).trim();
+        const paragraphs = Array.isArray(updates.description)
+          ? updates.description.filter((p) => p.trim())
+          : typeof updates.description === "string"
+            ? updates.description
+                .split(/\n+/)
+                .map((p) => p.trim())
+                .filter(Boolean)
+            : item.description;
+        const next = {
+          ...item,
+          name: cleanName,
+          description: paragraphs.length ? paragraphs : item.description,
+          price: Number(updates.price ?? item.price) || 0,
+          image: updates.image?.trim() || item.image,
+          theme: {
+            background: updates.theme?.background || item.theme.background,
+            accent: updates.theme?.accent || item.theme.accent,
+            ink: updates.theme?.ink || item.theme.ink,
+          },
+          post: {
+            ...item.post,
+            title: `${cleanName} Scents`,
+            caption:
+              updates.caption !== undefined
+                ? updates.caption.trim() || item.post.caption
+                : item.post.caption,
+          },
+        };
+        await setDoc(doc(db, "collections", id), next, { merge: true });
+      },
+      async deleteCollection(id) {
+        await deleteDoc(doc(db, "collections", id));
       },
     }),
-    [products, orders, shippingDestinations, collections, monthlyVisitors],
+    [
+      products,
+      orders,
+      shippingDestinations,
+      collections,
+      monthlyVisitors,
+      loading,
+      syncError,
+    ],
   );
 
   return (

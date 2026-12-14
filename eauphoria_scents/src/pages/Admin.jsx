@@ -672,6 +672,7 @@ function Admin() {
     shippingDestinations,
     collections,
     monthlyVisitors,
+    syncError,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -679,7 +680,6 @@ function Admin() {
     updateOrderStatus,
     addOrderTimelineEvent,
     deleteOrder,
-    resetOrders,
     updateShippingFee,
     resetShippingFees,
     addCollection,
@@ -756,22 +756,21 @@ function Admin() {
   }, [orders]);
 
   const monthlyStats = useMemo(() => {
-    const baselineRevenue = [
-      185000, 214000, 268000, 242000, 310000, 356000, 338000, 392000, 428000,
-      475000, 534000, 0,
-    ];
     const orderRevenueByMonth = Array(12).fill(0);
     orders.forEach((order) => {
       if (order.status === "Cancelled") return;
-      const parsed = new Date(order.createdAt || "2026-12-01");
-      const monthIdx = Number.isNaN(parsed.getTime()) ? 11 : parsed.getMonth();
+      const parsed = order.createdAt ? new Date(order.createdAt) : null;
+      const monthIdx =
+        parsed && !Number.isNaN(parsed.getTime())
+          ? parsed.getMonth()
+          : new Date().getMonth();
       orderRevenueByMonth[monthIdx] += orderTotal(order);
     });
 
     const months = monthlyVisitors.map((entry, idx) => ({
       month: entry.month,
       visitors: entry.count,
-      revenue: baselineRevenue[idx] + orderRevenueByMonth[idx],
+      revenue: orderRevenueByMonth[idx],
     }));
 
     const totalVisitors = months.reduce((sum, m) => sum + m.visitors, 0);
@@ -836,28 +835,36 @@ function Admin() {
     setMobileMenuOpen(false);
   };
 
-  const handleSaveProduct = (formData) => {
-    if (editingProduct) {
-      updateProduct(editingProduct.id, formData);
-      showToast(`Updated "${formData.name}"`);
-    } else {
-      addProduct(formData);
-      showToast(`Added "${formData.name}"`);
+  const handleSaveProduct = async (formData) => {
+    try {
+      if (editingProduct) {
+        await updateProduct(editingProduct.id, formData);
+        showToast(`Updated "${formData.name}"`);
+      } else {
+        await addProduct(formData);
+        showToast(`Added "${formData.name}"`);
+      }
+      setModalOpen(false);
+      setEditingProduct(null);
+    } catch (err) {
+      showToast(err?.message || "Failed to save product to Firebase");
     }
-    setModalOpen(false);
-    setEditingProduct(null);
   };
 
-  const handleSaveCollection = (formData) => {
-    if (editingCollection) {
-      updateCollection(editingCollection.id, formData);
-      showToast(`Updated "${formData.name}" collection`);
-    } else {
-      addCollection(formData);
-      showToast(`Added "${formData.name}" to Collections`);
+  const handleSaveCollection = async (formData) => {
+    try {
+      if (editingCollection) {
+        await updateCollection(editingCollection.id, formData);
+        showToast(`Updated "${formData.name}" collection`);
+      } else {
+        await addCollection(formData);
+        showToast(`Added "${formData.name}" to Collections`);
+      }
+      setCollectionModalOpen(false);
+      setEditingCollection(null);
+    } catch (err) {
+      showToast(err?.message || "Failed to save collection to Firebase");
     }
-    setCollectionModalOpen(false);
-    setEditingCollection(null);
   };
 
   const handleAddTimeline = (event, orderId) => {
@@ -1027,6 +1034,15 @@ function Admin() {
             </div>
           </header>
 
+          {syncError && (
+            <div
+              role="alert"
+              className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 font-sans text-xs text-red-700"
+            >
+              Firebase sync error: {syncError}
+            </div>
+          )}
+
           <AnimatePresence mode="wait" initial={false}>
             <Motion.div
               key={activeNav}
@@ -1138,7 +1154,12 @@ function Admin() {
                   </div>
                 ) : (
                   filteredOrders.map((order) => {
-                    const isSelected = selectedOrderId === order.id;
+                    const activeSelectedId = orders.some(
+                      (o) => o.id === selectedOrderId,
+                    )
+                      ? selectedOrderId
+                      : (orders[0]?.id ?? null);
+                    const isSelected = activeSelectedId === order.id;
                     const isExpanded = expandedOrderId === order.id;
                     const statusUi = getStatusDisplay(order.status);
 
@@ -1402,17 +1423,6 @@ function Admin() {
                   {String(orders.length).padStart(2, "0")}
                 </span>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetOrders();
-                      showToast("Orders restored to defaults");
-                    }}
-                    className="mr-2 inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 text-[11px] text-neutral-500 transition hover:border-[#06503A]/30 hover:text-[#06503A]"
-                  >
-                    <RotateCcw className="size-3" />
-                    Reset
-                  </button>
                   <span className="grid size-7 place-items-center rounded-lg text-neutral-400">
                     <ChevronLeft className="size-3.5" />
                   </span>
