@@ -1,0 +1,1945 @@
+import { useMemo, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  LayoutGrid,
+  Menu,
+  Package,
+  Pencil,
+  PieChart,
+  Plus,
+  RotateCcw,
+  Settings,
+  ShoppingCart,
+  Sparkles,
+  Tag,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { Link } from "react-router";
+import {
+  AnimatePresence,
+  motion as Motion,
+  useReducedMotion,
+} from "motion/react";
+import { shopCategories, shopStatuses } from "../data/shop";
+import { ORDER_STATUSES, useStore } from "../context/StoreContext";
+import CustomSelect from "../shared/CustomSelect";
+
+const formatNaira = (amount = 0) =>
+  `₦${Number(amount || 0).toLocaleString("en-NG", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })}`;
+
+const formatOrderDate = (iso = "") => {
+  if (!iso) return "13 Dec 2026";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const orderTotal = (order) => {
+  const subtotal = (order.items || []).reduce(
+    (sum, item) => sum + item.price * (item.quantity ?? 1),
+    0,
+  );
+  return subtotal + (order.shippingFee || 0) - (order.discount || 0);
+};
+
+const getInitials = (name = "EA") =>
+  name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
+const ORDER_TABS = [
+  { id: "all", label: "All orders" },
+  { id: "dispatch", label: "Dispatch" },
+  { id: "pending", label: "Pending" },
+  { id: "completed", label: "Completed" },
+];
+
+const matchesOrderTab = (order, tabId) => {
+  if (tabId === "all") return true;
+  if (tabId === "dispatch")
+    return order.status === "In Transit" || order.status === "Packed";
+  if (tabId === "pending") return order.status === "Processing";
+  if (tabId === "completed") return order.status === "Delivered";
+  return true;
+};
+
+const getStatusDisplay = (status) => {
+  if (status === "In Transit" || status === "Packed") {
+    return {
+      label: "Dispatch",
+      dot: "bg-emerald-500",
+      text: "text-emerald-600",
+      activeDot: "bg-[#E0B790]",
+      activeText: "text-[#E0B790]",
+    };
+  }
+  if (status === "Delivered") {
+    return {
+      label: "Completed",
+      dot: "bg-slate-400",
+      text: "text-slate-500",
+      activeDot: "bg-white/80",
+      activeText: "text-white/90",
+    };
+  }
+  if (status === "Cancelled") {
+    return {
+      label: "Cancelled",
+      dot: "bg-red-500",
+      text: "text-red-500",
+      activeDot: "bg-red-300",
+      activeText: "text-red-200",
+    };
+  }
+  return {
+    label: "Pending",
+    dot: "bg-amber-500",
+    text: "text-amber-600",
+    activeDot: "bg-amber-300",
+    activeText: "text-amber-200",
+  };
+};
+
+const ASSET_PRESETS = [
+  { label: "Oil Perfume", src: "/assets/img/oilperfumes.webp" },
+  { label: "Home Diffuser", src: "/assets/img/diffuser.png" },
+  { label: "Ajmal Oud", src: "/assets/Ajmal Oud of Dubai Perfume for Men 1.png" },
+  { label: "Brinale Sal Vivo", src: "/assets/BRINALE SAL VIVO 1.png" },
+  { label: "Dior Homme", src: "/assets/Dior.png" },
+  {
+    label: "Roja Danger",
+    src: "/assets/Roja Parfums Danger, Pour Homme 1.png",
+  },
+];
+
+const PRODUCT_CATEGORIES = shopCategories.filter((c) => c !== "All products");
+const PRODUCT_STATUS_TAGS = shopStatuses.filter((s) => s !== "All");
+
+const inputClass =
+  "mt-1.5 w-full rounded-xl border border-[#06503A]/15 bg-[#F9F6ED]/70 px-3.5 py-2.5 font-sans text-sm text-[#06503A] placeholder:text-[#06503A]/40 focus:border-[#06503A] focus:bg-white focus:outline-none";
+
+const emptyProductForm = {
+  name: "",
+  category: PRODUCT_CATEGORIES[0],
+  price: "12000",
+  image: "/assets/img/oilperfumes.webp",
+  status: ["Popular"],
+  description: "",
+};
+
+function ProductModal({ initialProduct, onClose, onSave }) {
+  const [form, setForm] = useState(() =>
+    initialProduct
+      ? {
+          name: initialProduct.name,
+          category: initialProduct.category,
+          price: String(initialProduct.price),
+          image: initialProduct.image,
+          status: initialProduct.status || [],
+          description: initialProduct.description || "",
+        }
+      : emptyProductForm,
+  );
+
+  const toggleStatusTag = (tag) => {
+    setForm((current) => ({
+      ...current,
+      status: current.status.includes(tag)
+        ? current.status.filter((t) => t !== tag)
+        : [...current.status, tag],
+    }));
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (!form.name.trim()) return;
+    onSave({
+      ...form,
+      price: Number(form.price) || 0,
+    });
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="product-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06503A]/35 p-4 backdrop-blur-xs"
+    >
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#06503A]/15 bg-white p-6 text-[#06503A] shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#06503A]/10 pb-4">
+          <div>
+            <p className="font-sans text-[10px] uppercase tracking-[0.28em] text-[#06503A]/60">
+              Product Catalog
+            </p>
+            <h2
+              id="product-modal-title"
+              className="mt-1 font-serif text-2xl font-normal text-[#06503A]"
+            >
+              {initialProduct ? "Edit fragrance" : "Add new fragrance"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="grid size-8 place-items-center rounded-full text-[#06503A]/60 transition hover:bg-[#F9F6ED] hover:text-[#06503A]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Product name <span className="text-[#b87b48]">*</span>
+              <input
+                type="text"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Velvet Amber Oud"
+                className={inputClass}
+              />
+            </label>
+
+            <div className="block font-sans text-xs text-[#06503A]/80">
+              <span>Category</span>
+              <CustomSelect
+                ariaLabel="Product category"
+                value={form.category}
+                options={PRODUCT_CATEGORIES}
+                onChange={(nextCategory) =>
+                  setForm({ ...form, category: nextCategory })
+                }
+                className="mt-1.5"
+                buttonClassName="text-sm font-normal"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Price (NGN) <span className="text-[#b87b48]">*</span>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                required
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                className={inputClass}
+              />
+            </label>
+
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Image path or URL
+              <input
+                type="text"
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="/assets/img/oilperfumes.webp"
+                className={inputClass}
+              />
+            </label>
+          </div>
+
+          <div>
+            <p className="font-sans text-xs text-[#06503A]/65">
+              Quick image presets
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {form.image && (
+                <img
+                  src={form.image}
+                  alt="Preview"
+                  className="size-11 rounded-xl border border-[#06503A]/15 bg-[#F9F6ED] object-cover"
+                />
+              )}
+              {ASSET_PRESETS.map((preset) => (
+                <button
+                  key={preset.src}
+                  type="button"
+                  onClick={() => setForm({ ...form, image: preset.src })}
+                  className={`rounded-full border px-3 py-1 font-sans text-[11px] transition ${
+                    form.image === preset.src
+                      ? "border-[#06503A] bg-[#06503A] text-white"
+                      : "border-[#06503A]/15 bg-[#F9F6ED] text-[#06503A]/80 hover:border-[#06503A]/40"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="font-sans text-xs text-[#06503A]/80">Status tags</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PRODUCT_STATUS_TAGS.map((tag) => {
+                const active = form.status.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => toggleStatusTag(tag)}
+                    className={`rounded-full border px-3 py-1 font-sans text-xs transition ${
+                      active
+                        ? "border-[#06503A] bg-[#06503A] text-white"
+                        : "border-[#06503A]/15 bg-[#F9F6ED] text-[#06503A]/80 hover:border-[#06503A]/40"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="block font-sans text-xs text-[#06503A]/80">
+            Description
+            <textarea
+              rows={3}
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+              placeholder="Short scent profile and impression..."
+              className={inputClass}
+            />
+          </label>
+
+          <div className="flex items-center justify-end gap-3 border-t border-[#06503A]/10 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-[#06503A]/20 px-5 py-2.5 font-sans text-xs font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              {initialProduct ? "Save changes" : "Add product"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const COLLECTION_COLOR_PRESETS = [
+  { label: "Peach", background: "#f4e5dc", accent: "#a75e3d", ink: "#492d25" },
+  { label: "Oud Sand", background: "#e8e3d6", accent: "#75633d", ink: "#352f25" },
+  { label: "Ice Blue", background: "#e3edf0", accent: "#527f91", ink: "#243d49" },
+  { label: "Sage", background: "#e5eee3", accent: "#64834f", ink: "#30432b" },
+  { label: "Blush", background: "#f3e4ea", accent: "#9e4d6c", ink: "#462332" },
+  { label: "Lavender", background: "#ebe6f4", accent: "#6b5496", ink: "#312646" },
+];
+
+function compressImageFile(file, maxDimension = 900, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        try {
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        } catch {
+          resolve(dataUrl);
+        }
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function CollectionModal({ initialCollection, onClose, onSave }) {
+  const [form, setForm] = useState(() => ({
+    name: initialCollection?.name || "",
+    description: Array.isArray(initialCollection?.description)
+      ? initialCollection.description.join("\n\n")
+      : initialCollection?.description || "",
+    price: initialCollection?.price ?? 12000,
+    image:
+      initialCollection?.image ||
+      "/assets/Stronger With You Absolutely For Men by Emporio Armani 1.png",
+    caption: initialCollection?.post?.caption || "",
+    background: initialCollection?.theme?.background || "#f4e5dc",
+    accent: initialCollection?.theme?.accent || "#a75e3d",
+    ink: initialCollection?.theme?.ink || "#492d25",
+  }));
+
+  const handleImageUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      if (compressed) {
+        setForm((prev) => ({ ...prev, image: compressed }));
+      }
+    } catch {
+      // Ignore unreadable files
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (!form.name.trim()) return;
+    onSave({
+      name: form.name,
+      description: form.description,
+      price: form.price,
+      image: form.image,
+      caption: form.caption,
+      theme: {
+        background: form.background,
+        accent: form.accent,
+        ink: form.ink,
+      },
+    });
+  };
+
+  const inputClass =
+    "mt-1.5 w-full rounded-xl border border-[#06503A]/20 bg-white px-3.5 py-2.5 font-sans text-sm text-[#06503A] placeholder:text-[#06503A]/40 focus:border-[#06503A] focus:outline-none";
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={
+        initialCollection
+          ? "Edit collection perfume"
+          : "Upload perfume to collections"
+      }
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06503A]/35 p-4 backdrop-blur-xs"
+    >
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-[#06503A]/15 bg-[#F9F6ED] p-6 text-[#06503A] shadow-2xl">
+        <div className="flex items-center justify-between gap-4 border-b border-[#06503A]/10 pb-4">
+          <div>
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.22em] text-[#06503A]/60">
+              Homepage Collections
+            </p>
+            <h2 className="mt-1 font-serif text-2xl font-medium">
+              {initialCollection
+                ? "Edit collection perfume"
+                : "Upload new perfume"}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="grid size-9 place-items-center rounded-full border border-[#06503A]/15 text-[#06503A] transition hover:bg-[#06503A]/10"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          {/* Live theme preview */}
+          <div
+            className="flex items-center gap-4 rounded-2xl p-4 transition-colors"
+            style={{ backgroundColor: form.background, color: form.ink }}
+          >
+            <img
+              src={form.image}
+              alt={form.name || "Collection preview"}
+              className="size-16 shrink-0 rounded-xl bg-white/60 object-cover shadow-sm"
+            />
+            <div className="min-w-0 flex-1">
+              <p
+                className="font-script text-lg leading-none"
+                style={{ color: form.accent }}
+              >
+                Collections
+              </p>
+              <p className="mt-1 truncate font-serif text-xl font-bold uppercase">
+                {form.name.trim() || "PERFUME NAME"}
+              </p>
+              <p className="mt-0.5 line-clamp-2 font-serif text-xs opacity-80">
+                {form.description.trim() ||
+                  "Your collection description appears here on the homepage."}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Perfume name <span className="text-[#b87b48]">*</span>
+              <input
+                type="text"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Peche"
+                className={inputClass}
+              />
+            </label>
+
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Price (NGN)
+              <input
+                type="number"
+                min="0"
+                step="500"
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                className={inputClass}
+              />
+            </label>
+          </div>
+
+          {/* Image Upload & URL */}
+          <div className="space-y-2.5">
+            <p className="font-sans text-xs text-[#06503A]/80">Perfume image</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#06503A]/20 bg-white px-4 py-2.5 font-sans text-xs font-semibold text-[#06503A] transition hover:bg-[#06503A] hover:text-white">
+                <Upload className="size-3.5" />
+                Upload image
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="sr-only"
+                />
+              </label>
+              <input
+                type="text"
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="Or paste image path / URL"
+                className="min-w-[200px] flex-1 rounded-xl border border-[#06503A]/20 bg-white px-3.5 py-2.5 font-sans text-xs text-[#06503A] placeholder:text-[#06503A]/40 focus:border-[#06503A] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Theme Colour Controls */}
+          <div className="space-y-3 rounded-2xl border border-[#06503A]/15 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-sans text-xs font-semibold text-[#06503A]">
+                Section Colours
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {COLLECTION_COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    title={preset.label}
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        background: preset.background,
+                        accent: preset.accent,
+                        ink: preset.ink,
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-2 py-0.5 text-[10px] font-medium text-neutral-600 transition hover:border-[#06503A]"
+                  >
+                    <span
+                      className="size-2.5 rounded-full border border-black/10"
+                      style={{ backgroundColor: preset.background }}
+                    />
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                { key: "background", label: "Background" },
+                { key: "accent", label: "Accent" },
+                { key: "ink", label: "Text colour" },
+              ].map(({ key, label }) => (
+                <label
+                  key={key}
+                  className="block font-sans text-[11px] text-[#06503A]/75"
+                >
+                  {label}
+                  <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-[#06503A]/15 bg-[#F9F6ED]/50 px-2.5 py-1.5">
+                    <input
+                      type="color"
+                      value={form[key]}
+                      onChange={(e) =>
+                        setForm({ ...form, [key]: e.target.value })
+                      }
+                      className="size-6 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+                    />
+                    <input
+                      type="text"
+                      value={form[key]}
+                      onChange={(e) =>
+                        setForm({ ...form, [key]: e.target.value })
+                      }
+                      className="w-full bg-transparent font-mono text-xs text-[#06503A] focus:outline-none"
+                    />
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <label className="block font-sans text-xs text-[#06503A]/80">
+            Information (shown next to the card above Add to cart — separate
+            paragraphs with a blank line)
+            <textarea
+              rows={4}
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+              placeholder="e.g. Fraiche is the first clean breath of morning..."
+              className={inputClass}
+            />
+          </label>
+
+          <label className="block font-sans text-xs text-[#06503A]/80">
+            Description (shown on the photo card under &ldquo;
+            {form.name.trim() || "Perfume"} Scents&rdquo;)
+            <textarea
+              rows={2}
+              value={form.caption}
+              onChange={(e) => setForm({ ...form, caption: e.target.value })}
+              placeholder="e.g. Citrus, green leaves and a clean musk finish. A fresh start in a bottle."
+              className={inputClass}
+            />
+          </label>
+
+          <div className="flex items-center justify-end gap-3 border-t border-[#06503A]/10 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full border border-[#06503A]/20 px-5 py-2.5 font-sans text-xs text-[#06503A] transition hover:bg-[#06503A]/5"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              {initialCollection ? "Save changes" : "Add to collections"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Admin() {
+  const {
+    products,
+    orders,
+    shippingDestinations,
+    collections,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    resetProducts,
+    updateOrderStatus,
+    addOrderTimelineEvent,
+    deleteOrder,
+    resetOrders,
+    updateShippingFee,
+    resetShippingFees,
+    addCollection,
+    updateCollection,
+    deleteCollection,
+  } = useStore();
+
+  const [activeNav, setActiveNav] = useState("order");
+  const [navDirection, setNavDirection] = useState(1);
+  const shouldReduceMotion = useReducedMotion();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [toast, setToast] = useState("");
+  const toastTimerRef = useRef(null);
+
+  // Orders view state
+  const [orderTab, setOrderTab] = useState("all");
+  const [selectedOrderId, setSelectedOrderId] = useState(
+    () => orders[0]?.id ?? null,
+  );
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
+  const [sortBy, setSortBy] = useState("date");
+  const [sortDir, setSortDir] = useState("desc");
+  const [timelineTitle, setTimelineTitle] = useState("");
+  const [timelineLocation, setTimelineLocation] = useState("");
+
+  // Products view state
+  const [productCategory, setProductCategory] = useState("All products");
+  const [selectedProductId, setSelectedProductId] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+
+  // Collections view state
+  const [collectionModalOpen, setCollectionModalOpen] = useState(false);
+  const [editingCollection, setEditingCollection] = useState(null);
+
+  const showToast = (message) => {
+    setToast(message);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(""), 2600);
+  };
+
+  const toggleSort = (field) => {
+    if (sortBy === field) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(field);
+      setSortDir("desc");
+    }
+  };
+
+  const metrics = useMemo(() => {
+    const validOrders = orders.filter((o) => o.status !== "Cancelled");
+    const totalRevenue = validOrders.reduce(
+      (sum, order) => sum + orderTotal(order),
+      0,
+    );
+    const dispatchCount = orders.filter(
+      (o) => o.status === "In Transit" || o.status === "Packed",
+    ).length;
+    const pendingCount = orders.filter((o) => o.status === "Processing").length;
+    const completedCount = orders.filter(
+      (o) => o.status === "Delivered",
+    ).length;
+    return {
+      totalRevenue,
+      dispatchCount,
+      pendingCount,
+      completedCount,
+    };
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const list = orders.filter((order) => matchesOrderTab(order, orderTab));
+
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === "id") cmp = a.id.localeCompare(b.id);
+      if (sortBy === "date")
+        cmp = (a.createdAt || "").localeCompare(b.createdAt || "");
+      if (sortBy === "price") cmp = orderTotal(a) - orderTotal(b);
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [orders, orderTab, sortBy, sortDir]);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter(
+      (product) =>
+        productCategory === "All products" ||
+        product.category === productCategory,
+    );
+  }, [products, productCategory]);
+
+  const navItems = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutGrid },
+    { id: "order", label: "Order", icon: ShoppingCart },
+    { id: "statistic", label: "Statistic", icon: PieChart },
+    { id: "product", label: "Product", icon: Package },
+    { id: "collections", label: "Collections", icon: Sparkles },
+    { id: "stock", label: "Shipping", icon: Tag },
+  ];
+
+  const handleSelectNav = (nextId) => {
+    if (nextId === activeNav) {
+      setMobileMenuOpen(false);
+      return;
+    }
+    const currentIndex = navItems.findIndex((item) => item.id === activeNav);
+    const nextIndex = navItems.findIndex((item) => item.id === nextId);
+    setNavDirection(nextIndex >= currentIndex ? 1 : -1);
+    setActiveNav(nextId);
+    setMobileMenuOpen(false);
+  };
+
+  const handleSaveProduct = (formData) => {
+    if (editingProduct) {
+      updateProduct(editingProduct.id, formData);
+      showToast(`Updated "${formData.name}"`);
+    } else {
+      addProduct(formData);
+      showToast(`Added "${formData.name}"`);
+    }
+    setModalOpen(false);
+    setEditingProduct(null);
+  };
+
+  const handleSaveCollection = (formData) => {
+    if (editingCollection) {
+      updateCollection(editingCollection.id, formData);
+      showToast(`Updated "${formData.name}" collection`);
+    } else {
+      addCollection(formData);
+      showToast(`Added "${formData.name}" to Collections`);
+    }
+    setCollectionModalOpen(false);
+    setEditingCollection(null);
+  };
+
+  const handleAddTimeline = (event, orderId) => {
+    event.preventDefault();
+    if (!timelineTitle.trim()) return;
+    addOrderTimelineEvent(orderId, timelineTitle, timelineLocation);
+    setTimelineTitle("");
+    setTimelineLocation("");
+    showToast("Timeline update posted");
+  };
+
+  const headerTitle = {
+    dashboard: "Dashboard",
+    order: "Order",
+    statistic: "Statistic",
+    product: "Product",
+    collections: "Collections",
+    stock: "Shipping & Fees",
+  }[activeNav];
+
+  const headerSubtitle = {
+    dashboard: `${orders.length} orders · ${products.length} fragrances`,
+    order: `${filteredOrders.length} orders found`,
+    statistic: `${formatNaira(metrics.totalRevenue)} total revenue`,
+    product: `${filteredProducts.length} fragrances in catalog`,
+    collections: `${collections.length} featured homepage collections`,
+    stock: `${shippingDestinations.length} delivery zones configured`,
+  }[activeNav];
+
+  return (
+    <div className="min-h-screen bg-[#F9F6ED] p-3 font-sans text-[#1b2e26] sm:p-6 lg:p-8">
+      {/* Main Elevated Shell */}
+      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-7xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_70px_-24px_rgba(6,80,58,0.22)]">
+        {/* Mobile Drawer Backdrop */}
+        {mobileMenuOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-40 bg-[#06503A]/30 backdrop-blur-[1px] lg:hidden"
+          />
+        )}
+
+        {/* Left Forest Green Sidebar */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col bg-[#06503A] py-8 pl-6 pr-0 text-white transition-transform duration-300 lg:static lg:translate-x-0 ${
+            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="flex items-center justify-between pr-6">
+            <Link
+              to="/"
+              aria-label="Eauphoria Scents home"
+              className="inline-flex shrink-0 flex-col items-center leading-none text-white"
+            >
+              <span className="relative font-serif text-2xl uppercase tracking-[0.12em]">
+                Eauphoria
+                <sup className="absolute -right-3 top-0 text-[9px] tracking-normal">
+                  ®
+                </sup>
+              </span>
+              <span className="pt-1 font-sans text-[10px] uppercase tracking-[0.3em]">
+                Scents
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close sidebar"
+              className="grid size-8 place-items-center rounded-full text-white/75 hover:bg-white/10 lg:hidden"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          <nav aria-label="Admin navigation" className="mt-12 flex-1 space-y-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeNav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectNav(item.id)}
+                  className={`relative flex w-full items-center gap-3.5 rounded-l-full py-3.5 pl-5 pr-6 text-left font-sans text-sm font-medium transition-colors duration-200 ${
+                    active
+                      ? "z-10 text-[#06503A]"
+                      : "z-0 text-white/80 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {active && (
+                    <Motion.span
+                      layoutId="admin-active-nav-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 380, damping: 32 }
+                      }
+                      className="pointer-events-none absolute inset-0 rounded-l-full bg-white"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        className="pointer-events-none absolute -top-5 right-0 size-5 text-white"
+                      >
+                        <path
+                          d="M20 0 L20 20 L0 20 A20 20 0 0 0 20 0 Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        className="pointer-events-none absolute -bottom-5 right-0 size-5 text-white"
+                      >
+                        <path
+                          d="M0 0 L20 0 L20 20 A20 20 0 0 0 0 0 Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    </Motion.span>
+                  )}
+                  <Icon
+                    className={`relative z-10 size-[18px] shrink-0 transition-colors duration-200 ${
+                      active ? "text-[#06503A]" : "text-white/80"
+                    }`}
+                  />
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-auto flex items-center gap-4 pr-6 pt-8 text-[11px] text-white/75">
+            <Link to="/" className="underline-offset-4 hover:text-[#E0B790] hover:underline">
+              Store
+            </Link>
+            <Link to="/shop" className="underline-offset-4 hover:text-[#E0B790] hover:underline">
+              Shop
+            </Link>
+            <Link to="/track-order" className="underline-offset-4 hover:text-[#E0B790] hover:underline">
+              Track
+            </Link>
+          </div>
+        </aside>
+
+        {/* Right White Main Content */}
+        <main className="min-w-0 flex-1 bg-white px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+          {/* Top Header Row */}
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open menu"
+                className="grid size-10 place-items-center rounded-xl border border-[#06503A]/15 text-[#06503A] transition hover:bg-[#F9F6ED] lg:hidden"
+              >
+                <Menu className="size-5" />
+              </button>
+              <div>
+                <h1 className="font-sans text-2xl font-bold tracking-tight text-[#14231d] sm:text-[1.75rem]">
+                  {headerTitle}
+                </h1>
+                <p className="mt-0.5 font-sans text-xs text-neutral-400">
+                  {headerSubtitle}
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <AnimatePresence mode="wait" initial={false}>
+            <Motion.div
+              key={activeNav}
+              initial={
+                shouldReduceMotion
+                  ? false
+                  : { opacity: 0, y: navDirection > 0 ? -24 : 24 }
+              }
+              animate={{ opacity: 1, y: 0 }}
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 0, y: navDirection > 0 ? 20 : -20 }
+              }
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+              }
+            >
+          {/* ORDER VIEW (Default — matches reference screenshot) */}
+          {activeNav === "order" && (
+            <div className="mt-7">
+              {/* Filter Tabs + Date Range */}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-6">
+                  {ORDER_TABS.map((tab) => {
+                    const active = orderTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setOrderTab(tab.id)}
+                        className={`relative pb-2 font-sans text-xs font-medium transition sm:text-sm ${
+                          active
+                            ? "text-[#06503A] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#06503A]"
+                            : "text-neutral-400 hover:text-[#06503A]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600">
+                    <Calendar className="size-3.5 text-[#06503A]" />
+                    08 Dec 2026
+                  </span>
+                  <span className="text-[11px] font-medium text-neutral-400">
+                    To
+                  </span>
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600">
+                    <Calendar className="size-3.5 text-[#06503A]" />
+                    13 Dec 2026
+                  </span>
+                </div>
+              </div>
+
+              {/* Column Header Strip */}
+              <div className="mt-6 hidden grid-cols-[6.5rem_11.5rem_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_5rem] items-center gap-3 rounded-xl bg-[#F9F6ED] px-5 py-3 text-[11px] font-semibold text-neutral-600 md:grid">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("id")}
+                  className="inline-flex items-center gap-1 text-left hover:text-[#06503A]"
+                >
+                  Id
+                  <ChevronDown className="size-3" />
+                </button>
+                <span>Name</span>
+                <span>Address</span>
+                <button
+                  type="button"
+                  onClick={() => toggleSort("date")}
+                  className="inline-flex items-center gap-1 text-left hover:text-[#06503A]"
+                >
+                  Date
+                  <ChevronDown className="size-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSort("price")}
+                  className="inline-flex items-center gap-1 text-left hover:text-[#06503A]"
+                >
+                  Price
+                  <ChevronUp className="size-3" />
+                </button>
+                <span>Status</span>
+                <span className="text-right">Action</span>
+              </div>
+
+              {/* Card Rows */}
+              <div className="mt-3 space-y-3">
+                {filteredOrders.length === 0 ? (
+                  <div className="rounded-2xl border border-neutral-200/80 py-14 text-center">
+                    <p className="font-serif text-2xl text-[#06503A]">
+                      No orders found
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrderTab("all");
+                      }}
+                      className="mt-3 rounded-full bg-[#06503A] px-4 py-2 text-xs font-medium text-white"
+                    >
+                      Show all orders
+                    </button>
+                  </div>
+                ) : (
+                  filteredOrders.map((order) => {
+                    const isSelected = selectedOrderId === order.id;
+                    const isExpanded = expandedOrderId === order.id;
+                    const statusUi = getStatusDisplay(order.status);
+
+                    return (
+                      <div key={order.id} className="space-y-2">
+                        <div
+                          onClick={() => setSelectedOrderId(order.id)}
+                          className={`grid cursor-pointer grid-cols-1 items-center gap-3 rounded-2xl px-5 py-3.5 text-xs transition-all duration-200 md:grid-cols-[6.5rem_11.5rem_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_5rem] ${
+                            isSelected
+                              ? "scale-[1.01] bg-[#06503A] text-white shadow-[0_18px_36px_-14px_rgba(6,80,58,0.55)]"
+                              : "border border-neutral-200/80 bg-white text-neutral-700 hover:border-[#06503A]/30 hover:bg-[#F9F6ED]/40"
+                          }`}
+                        >
+                          {/* Id */}
+                          <span
+                            className={`font-semibold ${
+                              isSelected ? "text-white" : "text-[#14231d]"
+                            }`}
+                          >
+                            #{order.id.replace("ORD-", "")}
+                          </span>
+
+                          {/* Avatar + Name */}
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
+                                isSelected
+                                  ? "bg-[#E0B790] text-[#1a1209]"
+                                  : "bg-[#F9F6ED] text-[#06503A]"
+                              }`}
+                            >
+                              {getInitials(order.shipment?.recipient)}
+                            </span>
+                            <span
+                              className={`truncate font-medium ${
+                                isSelected ? "text-white" : "text-[#14231d]"
+                              }`}
+                            >
+                              {order.shipment?.recipient}
+                            </span>
+                          </div>
+
+                          {/* Address */}
+                          <span
+                            className={`truncate ${
+                              isSelected ? "text-white/85" : "text-neutral-500"
+                            }`}
+                          >
+                            {order.shipment?.deliveryAddress ||
+                              order.destination}
+                          </span>
+
+                          {/* Date */}
+                          <span
+                            className={
+                              isSelected ? "text-white/85" : "text-neutral-500"
+                            }
+                          >
+                            {formatOrderDate(order.createdAt)}
+                          </span>
+
+                          {/* Price */}
+                          <span
+                            className={`font-semibold ${
+                              isSelected ? "text-white" : "text-[#14231d]"
+                            }`}
+                          >
+                            {formatNaira(orderTotal(order))}
+                          </span>
+
+                          {/* Status */}
+                          <span
+                            className={`inline-flex items-center gap-1.5 font-medium ${
+                              isSelected ? statusUi.activeText : statusUi.text
+                            }`}
+                          >
+                            <span
+                              className={`size-2 rounded-full ${
+                                isSelected ? statusUi.activeDot : statusUi.dot
+                              }`}
+                            />
+                            {statusUi.label}
+                          </span>
+
+                          {/* Actions */}
+                          <div
+                            className="flex items-center justify-end gap-1.5"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedOrderId(order.id);
+                                setExpandedOrderId(isExpanded ? null : order.id);
+                              }}
+                              aria-label={`Manage ${order.id}`}
+                              className={`grid size-7 place-items-center rounded-lg transition ${
+                                isSelected
+                                  ? "bg-white/15 text-white hover:bg-white/25"
+                                  : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                              }`}
+                            >
+                              <Settings className="size-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedOrderId(order.id);
+                                setExpandedOrderId(isExpanded ? null : order.id);
+                              }}
+                              aria-label={`Toggle details for ${order.id}`}
+                              className={`grid size-7 place-items-center rounded-lg transition ${
+                                isSelected
+                                  ? "bg-white/15 text-white hover:bg-white/25"
+                                  : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                              }`}
+                            >
+                              {isExpanded ? (
+                                <ChevronUp className="size-3.5" />
+                              ) : (
+                                <ChevronDown className="size-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Expandable Order Management Drawer */}
+                        {isExpanded && (
+                          <div className="grid gap-6 rounded-2xl border border-[#06503A]/15 bg-[#F9F6ED]/70 p-5 text-xs lg:grid-cols-2">
+                            <div className="space-y-4">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                  <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                                    Order Status
+                                  </p>
+                                  <p className="mt-0.5 text-neutral-600">
+                                    Tracking #{order.shipment?.trackingNumber}
+                                  </p>
+                                </div>
+                                <CustomSelect
+                                  ariaLabel={`Update status for ${order.id}`}
+                                  value={order.status}
+                                  options={ORDER_STATUSES}
+                                  onChange={(nextStatus) => {
+                                    updateOrderStatus(order.id, nextStatus);
+                                    showToast(
+                                      `${order.id} updated to ${nextStatus}`,
+                                    );
+                                  }}
+                                  className="min-w-[140px]"
+                                />
+                              </div>
+
+                              <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                                  Items ({order.items?.length || 0})
+                                </p>
+                                <ul className="mt-2 space-y-1.5">
+                                  {(order.items || []).map((item) => (
+                                    <li
+                                      key={item.id}
+                                      className="flex items-center justify-between rounded-xl bg-white px-3 py-2"
+                                    >
+                                      <span className="font-medium text-[#14231d]">
+                                        {item.name}{" "}
+                                        <span className="text-neutral-400">
+                                          ×{item.quantity ?? 1}
+                                        </span>
+                                      </span>
+                                      <span className="font-semibold text-[#06503A]">
+                                        {formatNaira(
+                                          item.price * (item.quantity ?? 1),
+                                        )}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  deleteOrder(order.id);
+                                  setExpandedOrderId(null);
+                                  showToast(`Deleted ${order.id}`);
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Delete order
+                              </button>
+                            </div>
+
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                                Tracking Timeline
+                              </p>
+                              <form
+                                onSubmit={(e) => handleAddTimeline(e, order.id)}
+                                className="mt-2 flex flex-col gap-2 sm:flex-row"
+                              >
+                                <input
+                                  type="text"
+                                  value={timelineTitle}
+                                  onChange={(e) =>
+                                    setTimelineTitle(e.target.value)
+                                  }
+                                  placeholder="Post tracking note..."
+                                  className="min-w-0 flex-1 rounded-xl border border-[#06503A]/15 bg-white px-3 py-2 text-xs text-[#14231d] placeholder:text-neutral-400 focus:border-[#06503A] focus:outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={timelineLocation}
+                                  onChange={(e) =>
+                                    setTimelineLocation(e.target.value)
+                                  }
+                                  placeholder="Location"
+                                  className="w-full rounded-xl border border-[#06503A]/15 bg-white px-3 py-2 text-xs text-[#14231d] placeholder:text-neutral-400 focus:border-[#06503A] focus:outline-none sm:w-28"
+                                />
+                                <button
+                                  type="submit"
+                                  className="rounded-xl bg-[#06503A] px-3.5 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                                >
+                                  Post
+                                </button>
+                              </form>
+
+                              <ol className="mt-3 space-y-2.5">
+                                {(order.timeline || []).map((entry, idx) => (
+                                  <li
+                                    key={`${entry.date}-${entry.time}-${idx}`}
+                                    className="flex gap-3 text-xs"
+                                  >
+                                    <span className="w-14 shrink-0 text-neutral-400">
+                                      {entry.date}
+                                    </span>
+                                    <div className="border-l border-[#06503A]/20 pl-3">
+                                      <p className="font-medium text-[#14231d]">
+                                        {entry.title}
+                                      </p>
+                                      <p className="text-neutral-500">
+                                        {entry.location}
+                                      </p>
+                                    </div>
+                                  </li>
+                                ))}
+                              </ol>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Footer Pagination Strip */}
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-400">
+                <span>
+                  Showing 01–{String(filteredOrders.length).padStart(2, "0")} of{" "}
+                  {String(orders.length).padStart(2, "0")}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetOrders();
+                      showToast("Orders restored to defaults");
+                    }}
+                    className="mr-2 inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 text-[11px] text-neutral-500 transition hover:border-[#06503A]/30 hover:text-[#06503A]"
+                  >
+                    <RotateCcw className="size-3" />
+                    Reset
+                  </button>
+                  <span className="grid size-7 place-items-center rounded-lg text-neutral-400">
+                    <ChevronLeft className="size-3.5" />
+                  </span>
+                  <span className="grid size-7 place-items-center rounded-lg bg-[#06503A] font-semibold text-white">
+                    1
+                  </span>
+                  <span className="grid size-7 place-items-center rounded-lg text-neutral-400">
+                    <ChevronRight className="size-3.5" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* DASHBOARD VIEW */}
+          {activeNav === "dashboard" && (
+            <div className="mt-7 space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  {
+                    label: "Total Revenue",
+                    value: formatNaira(metrics.totalRevenue),
+                    note: "Active + completed",
+                  },
+                  {
+                    label: "In Dispatch",
+                    value: metrics.dispatchCount,
+                    note: "Packed & in transit",
+                  },
+                  {
+                    label: "Pending",
+                    value: metrics.pendingCount,
+                    note: "Awaiting fulfillment",
+                  },
+                  {
+                    label: "Catalog Size",
+                    value: products.length,
+                    note: "Live fragrances",
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-2xl border border-neutral-200/80 bg-[#F9F6ED]/55 p-5"
+                  >
+                    <p className="text-xs text-neutral-500">{stat.label}</p>
+                    <p className="mt-2 text-2xl font-bold text-[#06503A]">
+                      {stat.value}
+                    </p>
+                    <p className="mt-1 text-[11px] text-neutral-400">
+                      {stat.note}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-2xl border border-neutral-200/80 p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-sans text-sm font-semibold text-[#14231d]">
+                      New Orders
+                    </h2>
+                    <p className="mt-0.5 text-xs text-neutral-400">
+                      Latest customer orders and requested fragrances
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectNav("order")}
+                    className="text-xs font-medium text-[#06503A] hover:underline"
+                  >
+                    View all orders
+                  </button>
+                </div>
+
+                {orders.length === 0 ? (
+                  <p className="mt-4 rounded-xl border border-dashed border-neutral-200 py-8 text-center text-xs text-neutral-400">
+                    No orders yet.
+                  </p>
+                ) : (
+                  <div className="mt-4 space-y-2.5">
+                    {[...orders]
+                      .sort((a, b) =>
+                        (b.createdAt || "").localeCompare(a.createdAt || ""),
+                      )
+                      .map((order) => {
+                        const recipient =
+                          order.shipment?.recipient || "Customer";
+                        const statusInfo = getStatusDisplay(order.status);
+                        const productSummary = (order.items || [])
+                          .map((item) =>
+                            (item.quantity ?? 1) > 1
+                              ? `${item.name} × ${item.quantity}`
+                              : item.name,
+                          )
+                          .join(", ");
+
+                        return (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedOrderId(order.id);
+                              setExpandedOrderId(order.id);
+                              handleSelectNav("order");
+                            }}
+                            className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200/80 bg-[#F9F6ED]/45 px-4 py-3 text-left transition hover:border-[#06503A]/30 hover:bg-[#F9F6ED]"
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
+                              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#06503A]/10 text-xs font-semibold text-[#06503A]">
+                                {getInitials(recipient)}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-semibold text-[#14231d]">
+                                  {recipient}
+                                </p>
+                                <p className="mt-0.5 truncate text-xs text-neutral-500">
+                                  {productSummary || "No items listed"}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-4 text-xs">
+                              <span
+                                className={`inline-flex items-center gap-1.5 font-medium ${statusInfo.text}`}
+                              >
+                                <span
+                                  className={`size-1.5 rounded-full ${statusInfo.dot}`}
+                                />
+                                {statusInfo.label}
+                              </span>
+                              <span className="font-semibold text-[#06503A]">
+                                {formatNaira(orderTotal(order))}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STATISTIC VIEW */}
+          {activeNav === "statistic" && (
+            <div className="mt-7 grid gap-5 lg:grid-cols-2">
+              <div className="rounded-2xl border border-neutral-200/80 p-6">
+                <h2 className="font-sans text-sm font-semibold text-[#14231d]">
+                  Order Status Split
+                </h2>
+                <div className="mt-5 space-y-4">
+                  {[
+                    {
+                      label: "Dispatch (Packed / In Transit)",
+                      count: metrics.dispatchCount,
+                      color: "bg-emerald-500",
+                    },
+                    {
+                      label: "Pending (Processing)",
+                      count: metrics.pendingCount,
+                      color: "bg-amber-500",
+                    },
+                    {
+                      label: "Completed (Delivered)",
+                      count: metrics.completedCount,
+                      color: "bg-[#06503A]",
+                    },
+                  ].map((row) => {
+                    const pct = orders.length
+                      ? Math.round((row.count / orders.length) * 100)
+                      : 0;
+                    return (
+                      <div key={row.label}>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-neutral-600">{row.label}</span>
+                          <span className="font-semibold text-[#14231d]">
+                            {row.count} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#F9F6ED]">
+                          <div
+                            className={`h-full rounded-full ${row.color}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-neutral-200/80 bg-[#06503A] p-6 text-white">
+                <p className="text-xs uppercase tracking-[0.22em] text-[#E0B790]">
+                  Revenue Snapshot
+                </p>
+                <p className="mt-3 text-3xl font-bold">
+                  {formatNaira(metrics.totalRevenue)}
+                </p>
+                <p className="mt-2 text-xs text-white/75">
+                  Across {orders.length} orders tracked in Eauphoria Scents.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleSelectNav("order")}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#06503A] transition hover:opacity-90"
+                >
+                  View orders
+                  <ArrowUpRight className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* PRODUCT VIEW */}
+          {activeNav === "product" && (
+            <div className="mt-7">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-5">
+                  {shopCategories.map((cat) => {
+                    const active = productCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setProductCategory(cat)}
+                        className={`relative pb-2 font-sans text-xs font-medium transition ${
+                          active
+                            ? "text-[#06503A] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#06503A]"
+                            : "text-neutral-400 hover:text-[#06503A]"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetProducts();
+                      showToast("Restored default catalog");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3.5 py-2 text-xs font-medium text-neutral-600 transition hover:border-[#06503A]/30 hover:text-[#06503A]"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#06503A] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                  >
+                    <Plus className="size-3.5" />
+                    Add Product
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                {filteredProducts.map((product) => {
+                  const isSelected = selectedProductId === product.id;
+                  return (
+                    <div
+                      key={product.id}
+                      onClick={() => setSelectedProductId(product.id)}
+                      className={`flex cursor-pointer flex-col gap-3 rounded-2xl px-5 py-3.5 text-xs transition-all sm:flex-row sm:items-center ${
+                        isSelected
+                          ? "scale-[1.01] bg-[#06503A] text-white shadow-[0_18px_36px_-14px_rgba(6,80,58,0.55)]"
+                          : "border border-neutral-200/80 bg-white text-neutral-700 hover:border-[#06503A]/30 hover:bg-[#F9F6ED]/40"
+                      }`}
+                    >
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="size-12 shrink-0 rounded-xl bg-[#F9F6ED] object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`font-semibold ${
+                            isSelected ? "text-white" : "text-[#14231d]"
+                          }`}
+                        >
+                          {product.name}
+                        </p>
+                        <p
+                          className={`mt-0.5 truncate ${
+                            isSelected ? "text-white/75" : "text-neutral-400"
+                          }`}
+                        >
+                          {product.category} · {product.description}
+                        </p>
+                      </div>
+                      <p
+                        className={`font-semibold ${
+                          isSelected ? "text-[#E0B790]" : "text-[#06503A]"
+                        }`}
+                      >
+                        {formatNaira(product.price)}
+                      </p>
+                      <div
+                        className="flex items-center gap-1.5"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProduct(product);
+                            setModalOpen(true);
+                          }}
+                          aria-label={`Edit ${product.name}`}
+                          className={`grid size-8 place-items-center rounded-lg transition ${
+                            isSelected
+                              ? "bg-white/15 text-white hover:bg-white/25"
+                              : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                          }`}
+                        >
+                          <Pencil className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteProduct(product.id);
+                            showToast(`Removed "${product.name}"`);
+                          }}
+                          aria-label={`Delete ${product.name}`}
+                          className={`grid size-8 place-items-center rounded-lg transition ${
+                            isSelected
+                              ? "bg-white/15 text-white hover:bg-red-500/40"
+                              : "text-neutral-500 hover:bg-red-50 hover:text-red-600"
+                          }`}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* COLLECTIONS VIEW */}
+          {activeNav === "collections" && (
+            <div className="mt-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-100 pb-4">
+                <p className="text-xs text-neutral-500">
+                  Manage the perfumes showcased in the homepage Collections
+                  section — upload images and customize each slide&apos;s colour,
+                  name, and description.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCollection(null);
+                    setCollectionModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#06503A] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                >
+                  <Plus className="size-3.5" />
+                  Upload new perfume
+                </button>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {collections.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_6px_20px_-14px_rgba(0,0,0,0.12)]"
+                  >
+                    <div
+                      className="flex items-center gap-4 p-4"
+                      style={{
+                        backgroundColor: item.theme.background,
+                        color: item.theme.ink,
+                      }}
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="size-20 shrink-0 rounded-xl bg-white/70 object-cover shadow-sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className="font-script text-base leading-none"
+                          style={{ color: item.theme.accent }}
+                        >
+                          Collections
+                        </p>
+                        <h3 className="mt-1 truncate font-serif text-xl font-bold uppercase">
+                          {item.name}
+                        </h3>
+                        <p className="mt-1 text-xs font-semibold opacity-80">
+                          {formatNaira(item.price)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div className="space-y-2.5">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                            Information
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-neutral-600">
+                            {item.description.join(" ")}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                            Description ({item.post?.title || `${item.name} Scents`})
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-neutral-500">
+                            {item.post?.caption}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-neutral-100 pt-3">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            title={`Background: ${item.theme.background}`}
+                            className="size-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: item.theme.background }}
+                          />
+                          <span
+                            title={`Accent: ${item.theme.accent}`}
+                            className="size-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: item.theme.accent }}
+                          />
+                          <span
+                            title={`Text: ${item.theme.ink}`}
+                            className="size-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: item.theme.ink }}
+                          />
+                          <span className="ml-1 font-mono text-[10px] text-neutral-400">
+                            {item.theme.background}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCollection(item);
+                              setCollectionModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+                          >
+                            <Pencil className="size-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${item.name}`}
+                            disabled={collections.length <= 1}
+                            onClick={() => {
+                              deleteCollection(item.id);
+                              showToast(
+                                `Removed "${item.name}" from Collections`,
+                              );
+                            }}
+                            className="grid size-7 place-items-center rounded-lg border border-neutral-200 text-neutral-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* SHIPPING / FEES VIEW */}
+          {activeNav === "stock" && (
+            <div className="mt-7 max-w-2xl">
+              <div className="rounded-2xl border border-neutral-200/80 p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-sans text-sm font-semibold text-[#14231d]">
+                      Delivery Zone Fees
+                    </h2>
+                    <p className="mt-0.5 text-xs text-neutral-400">
+                      Synced directly to Checkout and Product Details.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetShippingFees();
+                      showToast("Shipping fees reset");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs text-neutral-600 hover:border-[#06503A]/30 hover:text-[#06503A]"
+                  >
+                    <RotateCcw className="size-3" />
+                    Reset
+                  </button>
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  {shippingDestinations.map((dest) => (
+                    <label
+                      key={dest.name}
+                      className="flex items-center justify-between rounded-xl border border-neutral-200/80 bg-[#F9F6ED]/50 px-4 py-3 text-xs"
+                    >
+                      <span className="font-medium text-[#14231d]">
+                        {dest.name}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-neutral-400">₦</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="500"
+                          value={dest.fee}
+                          onChange={(e) => {
+                            updateShippingFee(dest.name, e.target.value);
+                            showToast(`Updated ${dest.name} fee`);
+                          }}
+                          className="w-24 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-right font-semibold text-[#06503A] focus:border-[#06503A] focus:outline-none"
+                        />
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+            </Motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+
+      {modalOpen && (
+        <ProductModal
+          initialProduct={editingProduct}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingProduct(null);
+          }}
+          onSave={handleSaveProduct}
+        />
+      )}
+
+      {collectionModalOpen && (
+        <CollectionModal
+          initialCollection={editingCollection}
+          onClose={() => {
+            setCollectionModalOpen(false);
+            setEditingCollection(null);
+          }}
+          onSave={handleSaveCollection}
+        />
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-[#06503A] px-4 py-2.5 font-sans text-xs text-white shadow-xl"
+        >
+          <Check className="size-3.5 text-[#E0B790]" />
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default Admin;

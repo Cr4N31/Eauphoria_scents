@@ -13,8 +13,8 @@ import {
   MoreHorizontal,
   Send,
 } from "lucide-react";
-import { collections } from "../../data/collection";
 import { useCart } from "../../context/CartContext";
+import { useStore } from "../../context/StoreContext";
 
 const SLIDE_MS = 300;
 const OFFSET = 120; // how far the card travels, as a % of its own width
@@ -27,8 +27,13 @@ const formatPrice = (n) =>
 
 function Collections({ onAddToCart }) {
   const { addItem } = useCart();
+  const { collections } = useStore();
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
+
+  const safeIndex = collections.length
+    ? ((index % collections.length) + collections.length) % collections.length
+    : 0;
 
   const cardRef = useRef(null);
   const outAnim = useRef(null);
@@ -40,8 +45,9 @@ function Collections({ onAddToCart }) {
   // dir = -1: current card exits to the left, the new one enters from the right
   const goTo = useCallback(
     (next, dir) => {
+      if (collections.length <= 1) return;
       const target = (next + collections.length) % collections.length;
-      if (target === index || busy.current) return;
+      if (target === safeIndex || busy.current) return;
       busy.current = true;
       dirRef.current = dir;
 
@@ -68,7 +74,7 @@ function Collections({ onAddToCart }) {
       outAnim.current = out;
       out.onfinish = () => setIndex(target);
     },
-    [index],
+    [collections.length, safeIndex],
   );
 
   // Runs after the new collection renders, before the browser paints it
@@ -90,11 +96,13 @@ function Collections({ onAddToCart }) {
     enter.onfinish = () => {
       busy.current = false;
     };
-  }, [index]);
+  }, [safeIndex]);
 
   useEffect(() => () => outAnim.current?.cancel(), []);
 
-  const item = collections[index];
+  if (!collections.length) return null;
+
+  const item = collections[safeIndex];
   const theme = item.theme;
 
   return (
@@ -105,8 +113,8 @@ function Collections({ onAddToCart }) {
       className="relative top-0 isolate flex min-h-[clamp(30rem,88svh,64rem)] -mt-6 items-center overflow-hidden rounded-t-[50px] py-5 pt-12 transition-colors duration-700 sm:py-14"
       style={{ backgroundColor: theme.background, color: theme.ink }}
       onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") goTo(index - 1, -1);
-        if (e.key === "ArrowRight") goTo(index + 1, 1);
+        if (e.key === "ArrowLeft") goTo(safeIndex - 1, -1);
+        if (e.key === "ArrowRight") goTo(safeIndex + 1, 1);
       }}
     >
       {/* soft warm glow behind the content */}
@@ -150,7 +158,7 @@ function Collections({ onAddToCart }) {
           <div className="flex items-center justify-center gap-2 sm:gap-6">
             <ArrowButton
               label="Previous collection"
-              onClick={() => goTo(index - 1, -1)}
+              onClick={() => goTo(safeIndex - 1, -1)}
             >
               <ChevronLeft className="size-5" />
             </ArrowButton>
@@ -192,10 +200,10 @@ function Collections({ onAddToCart }) {
                       key={c.id}
                       type="button"
                       aria-label={`Show ${c.name}`}
-                      aria-current={i === index}
-                      onClick={() => goTo(i, i > index ? 1 : -1)}
+                      aria-current={i === safeIndex}
+                      onClick={() => goTo(i, i > safeIndex ? 1 : -1)}
                       className={`rounded-full transition-all ${
-                        i === index
+                        i === safeIndex
                           ? "size-1.5 bg-neutral-900"
                           : "size-1 bg-neutral-300 hover:bg-neutral-400"
                       }`}
@@ -215,7 +223,7 @@ function Collections({ onAddToCart }) {
 
             <ArrowButton
               label="Next collection"
-              onClick={() => goTo(index + 1, 1)}
+              onClick={() => goTo(safeIndex + 1, 1)}
             >
               <ChevronRight className="size-5" />
             </ArrowButton>

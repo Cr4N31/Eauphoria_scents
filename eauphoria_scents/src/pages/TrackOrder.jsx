@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, Clock, Copy, Package, Truck } from "lucide-react";
+import { useStore } from "../context/StoreContext";
 
 const formatNaira = (amount = 0) =>
   new Intl.NumberFormat("en-NG", {
@@ -312,9 +313,12 @@ function TrackContent({ order, title }) {
 }
 
 export default function TrackOrder({ order, title = "Billing Orders" }) {
-  // The empty state is disabled for now; show tracking content with sample data when no order is supplied.
+  const { orders } = useStore();
+  // Show the supplied order, or fall back to the first store order / sample order.
   const orderToShow =
-    order && Object.keys(order).length > 0 ? order : SAMPLE_ORDER;
+    order && Object.keys(order).length > 0
+      ? order
+      : orders[0] || SAMPLE_ORDER;
 
   return (
     <main className="min-h-screen bg-[#202020] text-[#f3f0e9]">

@@ -3,13 +3,9 @@ import { ArrowLeft, Banknote, CreditCard, Wallet } from "lucide-react";
 import { Link } from "react-router";
 import { siGooglepay, siPaypal } from "simple-icons";
 import { useCart } from "../context/CartContext";
+import { useStore } from "../context/StoreContext";
+import CustomSelect from "../shared/CustomSelect";
 import FlowSection from "../shared/FlowSection";
-
-const destinations = [
-  { name: "Lagos State", fee: 3000 },
-  { name: "Abuja (FCT)", fee: 4000 },
-  { name: "Other states", fee: 5000 },
-];
 
 const paymentMethods = [
   { id: "paypal", label: "PayPal" },
@@ -59,12 +55,15 @@ function PaymentMark({ method }) {
 
 function Checkout() {
   const { items, count } = useCart();
+  const { shippingDestinations: destinations } = useStore();
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
   const [paymentMethod, setPaymentMethod] = useState("paypal");
-  const [destinationName, setDestinationName] = useState(destinations[0].name);
+  const [destinationName, setDestinationName] = useState(
+    () => destinations[0]?.name ?? "Lagos State",
+  );
   const [cardAdded, setCardAdded] = useState(false);
   const [notice, setNotice] = useState("");
   const destination =
@@ -270,20 +269,17 @@ function Checkout() {
               </button>
             </form>
 
-            <label className="mt-7 block text-xs text-white/70">
-              Shipping destination
-              <select
+            <div className="mt-7 block text-xs text-white/70">
+              <span className="block">Shipping destination</span>
+              <CustomSelect
+                ariaLabel="Shipping destination"
+                variant="dark"
                 value={destinationName}
-                onChange={(event) => setDestinationName(event.target.value)}
-                className="mt-2 w-full rounded-xl border border-white/10 bg-[#202020] px-4 py-3 text-sm text-white outline-none focus:border-[#E0B790]/60"
-              >
-                {destinations.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={destinations.map((item) => item.name)}
+                onChange={setDestinationName}
+                className="mt-2"
+              />
+            </div>
           </FlowSection>
 
           <FlowSection

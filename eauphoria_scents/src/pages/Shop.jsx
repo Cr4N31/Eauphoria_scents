@@ -2,10 +2,12 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import ProductGrid from "../components/shop/ProductGrid";
 import { ShopFilters } from "../components/shop/ShopFilters";
-import { shop, shopCategories, shopStatuses } from "../data/shop";
+import { shopCategories, shopStatuses } from "../data/shop";
+import { useStore } from "../context/StoreContext";
 import FlowSection from "../shared/FlowSection";
 
 function Shop() {
+  const { products: allProducts } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get("category");
   const categoryFromUrl =
@@ -31,7 +33,7 @@ function Shop() {
 
   const products = useMemo(
     () =>
-      shop.filter((product) => {
+      allProducts.filter((product) => {
         const matchesStatus =
           selectedStatus === "All" || product.status.includes(selectedStatus);
         const matchesCategory =
@@ -39,7 +41,7 @@ function Shop() {
           product.category === selectedCategory;
         return matchesStatus && matchesCategory;
       }),
-    [selectedCategory, selectedStatus],
+    [allProducts, selectedCategory, selectedStatus],
   );
 
   return (

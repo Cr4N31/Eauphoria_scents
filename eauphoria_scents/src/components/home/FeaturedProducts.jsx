@@ -1,9 +1,7 @@
 import { Heart } from "lucide-react";
 import { Link } from "react-router";
-import { shop } from "../../data/shop";
+import { useStore } from "../../context/StoreContext";
 import { useCart } from "../../context/CartContext";
-
-const featuredProducts = shop.slice(0, 4);
 
 const formatPrice = (price) =>
   `₦${price.toLocaleString("en-NG", { maximumFractionDigits: 0 })}.00`;
@@ -78,6 +76,8 @@ function ProductCard({ product, isWished, onToggleWish, onAddToCart }) {
 }
 
 function FeaturedProducts() {
+  const { products } = useStore();
+  const featuredProducts = products.slice(0, 4);
   const { addItem, wishlist, toggleWishlist } = useCart();
 
   return (

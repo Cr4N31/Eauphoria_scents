@@ -7,10 +7,12 @@ import TrackOrder from "./pages/TrackOrder";
 import Footer from "./shared/Footer";
 import { Routes, Route } from "react-router";
 import { CartProvider } from "./context/CartContext";
+import { StoreProvider } from "./context/StoreContext";
 import Cart from "./pages/Cart";
 import Wishlist from "./pages/Wishlist";
 import ProductDetails from "./pages/ProductDetails";
 import Checkout from "./pages/Checkout";
+import Admin from "./pages/Admin";
 import { useLocation } from "react-router";
 import { useLayoutEffect, useState } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
@@ -85,41 +87,44 @@ function App() {
   };
   const pagePath = transition.pageLocation.pathname;
   const showSiteChrome =
-    !["/cart", "/wishlist", "/checkout"].includes(pagePath) &&
+    !["/cart", "/wishlist", "/checkout", "/admin"].includes(pagePath) &&
     !pagePath.startsWith("/product/");
 
   return (
-    <CartProvider>
-      {showSiteChrome && <Header />}
-      <div className="overflow-x-clip">
-        <Routes location={transition.pageLocation}>
-          <Route path="/" element={<Home />} />
-          <Route path="/shop" element={<Shop />} />
-          <Route path="/guide" element={<Guide />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/product/:productId" element={<ProductDetails />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/track-order" element={<TrackOrder />} />
-        </Routes>
-      </div>
-      {showSiteChrome && <Footer />}
-      {transition.phase !== "idle" && (
-        <Motion.div
-          aria-hidden="true"
-          className="pointer-events-auto fixed inset-0 z-[100] bg-[#06503A]"
-          initial={{ x: "100%" }}
-          animate={{ x: transition.phase === "cover" ? "0%" : "-100%" }}
-          transition={{
-            type: "tween",
-            duration: 0.65,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          onAnimationComplete={handleOverlayAnimationComplete}
-        />
-      )}
-    </CartProvider>
+    <StoreProvider>
+      <CartProvider>
+        {showSiteChrome && <Header />}
+        <div className="overflow-x-clip">
+          <Routes location={transition.pageLocation}>
+            <Route path="/" element={<Home />} />
+            <Route path="/shop" element={<Shop />} />
+            <Route path="/guide" element={<Guide />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/product/:productId" element={<ProductDetails />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/track-order" element={<TrackOrder />} />
+            <Route path="/admin" element={<Admin />} />
+          </Routes>
+        </div>
+        {showSiteChrome && <Footer />}
+        {transition.phase !== "idle" && (
+          <Motion.div
+            aria-hidden="true"
+            className="pointer-events-auto fixed inset-0 z-[100] bg-[#06503A]"
+            initial={{ x: "100%" }}
+            animate={{ x: transition.phase === "cover" ? "0%" : "-100%" }}
+            transition={{
+              type: "tween",
+              duration: 0.65,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            onAnimationComplete={handleOverlayAnimationComplete}
+          />
+        )}
+      </CartProvider>
+    </StoreProvider>
   );
 }
 

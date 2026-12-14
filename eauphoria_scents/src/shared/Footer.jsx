@@ -10,6 +10,7 @@ const columns = [
       { name: "Shop", href: "/shop" },
       { name: "Cart", href: "/cart" },
       { name: "Guide", href: "/guide" },
+      { name: "Admin", href: "/admin" },
     ],
   },
   {

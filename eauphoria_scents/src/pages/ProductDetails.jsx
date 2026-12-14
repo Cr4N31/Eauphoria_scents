@@ -1,25 +1,26 @@
 import { ArrowLeft, Heart, ShoppingBag } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useState } from "react";
-import { shop } from "../data/shop";
+import { useStore } from "../context/StoreContext";
+import CustomSelect from "../shared/CustomSelect";
 import { useCart } from "../context/CartContext";
 import FlowSection from "../shared/FlowSection";
-
-const destinations = [
-  { name: "Lagos State", fee: 3000 },
-  { name: "Abuja (FCT)", fee: 4000 },
-  { name: "Other states", fee: 5000 },
-];
 
 const formatPrice = (price) =>
   `₦${price.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function ProductDetails() {
   const { productId } = useParams();
-  const product = shop.find((item) => item.id === productId);
+  const { products, shippingDestinations: destinations } = useStore();
+  const product = products.find((item) => item.id === productId);
   const navigate = useNavigate();
   const { addItem, wishlist, toggleWishlist } = useCart();
-  const [destination, setDestination] = useState(destinations[0]);
+  const [destinationName, setDestinationName] = useState(
+    () => destinations[0]?.name ?? "Lagos State",
+  );
+  const destination =
+    destinations.find((item) => item.name === destinationName) ??
+    destinations[0];
 
   if (!product) {
     return (
@@ -90,24 +91,15 @@ function ProductDetails() {
               >
                 Shipping to
               </label>
-              <select
+              <CustomSelect
                 id="delivery-location"
+                ariaLabel="Shipping to"
                 value={destination.name}
-                onChange={(event) =>
-                  setDestination(
-                    destinations.find(
-                      (item) => item.name === event.target.value,
-                    ),
-                  )
-                }
-                className="mt-2 w-full rounded-xl border border-[#06503A]/20 bg-white/70 px-4 py-3 text-sm text-[#06503A] outline-none focus:border-[#06503A]"
-              >
-                {destinations.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+                options={destinations.map((item) => item.name)}
+                onChange={setDestinationName}
+                className="mt-2"
+                buttonClassName="bg-white/70 px-4 py-3 text-sm font-normal"
+              />
               <div className="mt-3 flex items-center justify-between text-sm">
                 <span className="text-neutral-600">Estimated shipping</span>
                 <span className="font-medium">
