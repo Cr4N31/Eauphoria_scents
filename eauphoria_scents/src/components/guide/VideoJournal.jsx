@@ -273,7 +273,7 @@ export default function VideoJournal({
                 <PlayIcon className="h-3.5 w-3.5" />
                 Play video
               </button>
-              {featured.url && (
+              {featured.url && featured.platform !== "file" && (
                 <a
                   href={featured.url}
                   target="_blank"

@@ -13,6 +13,10 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import {
+  assertSupabaseConfigured,
+  GUIDE_VIDEOS_BUCKET,
+} from "../lib/supabase";
 import { shop as defaultProducts } from "../data/shop";
 import { collections as defaultCollections } from "../data/collection";
 
@@ -171,6 +175,67 @@ function sortByOrderOrDate(list) {
   });
 }
 
+function sortGuideVideos(list) {
+  return [...list].sort((a, b) => {
+    const aOrd = typeof a.sortOrder === "number" ? a.sortOrder : 9999;
+    const bOrd = typeof b.sortOrder === "number" ? b.sortOrder : 9999;
+    if (aOrd !== bOrd) return aOrd - bOrd;
+    const aMs = typeof a.createdAtMs === "number" ? a.createdAtMs : 0;
+    const bMs = typeof b.createdAtMs === "number" ? b.createdAtMs : 0;
+    return aMs - bMs;
+  });
+}
+
+const MAX_GUIDE_VIDEO_BYTES = 80 * 1024 * 1024;
+
+async function uploadGuideVideoFile(file, videoId) {
+  if (!file) throw new Error("No video file selected");
+  if (file.size > MAX_GUIDE_VIDEO_BYTES) {
+    throw new Error("Video must be 80MB or smaller");
+  }
+
+  const client = assertSupabaseConfigured();
+  const safeName = String(file.name || "video.mp4").replace(
+    /[^a-zA-Z0-9._-]/g,
+    "_",
+  );
+  const path = `${videoId}/${Date.now()}-${safeName}`;
+
+  const { error } = await client.storage
+    .from(GUIDE_VIDEOS_BUCKET)
+    .upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type || "video/mp4",
+    });
+
+  if (error) {
+    throw new Error(error.message || "Failed to upload video to Supabase");
+  }
+
+  const { data } = client.storage.from(GUIDE_VIDEOS_BUCKET).getPublicUrl(path);
+  if (!data?.publicUrl) {
+    throw new Error("Upload succeeded but no public URL was returned");
+  }
+
+  return { url: data.publicUrl, path };
+}
+
+async function deleteGuideVideoFile(path) {
+  if (!path) return;
+  try {
+    const client = assertSupabaseConfigured();
+    const { error } = await client.storage
+      .from(GUIDE_VIDEOS_BUCKET)
+      .remove([path]);
+    if (error) {
+      console.error("Failed to delete guide video file:", error);
+    }
+  } catch (err) {
+    console.error("Failed to delete guide video file:", err);
+  }
+}
+
 export function StoreProvider({ children }) {
   const [products, setProducts] = useState(defaultProducts);
   const [orders, setOrders] = useState([]);
@@ -179,6 +244,7 @@ export function StoreProvider({ children }) {
   );
   const [collections, setCollections] = useState(defaultCollections);
   const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
+  const [guideVideos, setGuideVideos] = useState([]);
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -190,6 +256,7 @@ export function StoreProvider({ children }) {
   const shippingRef = useRef(shippingDestinations);
   const collectionsRef = useRef(collections);
   const reviewsRef = useRef(reviews);
+  const guideVideosRef = useRef(guideVideos);
 
   useEffect(() => {
     productsRef.current = products;
@@ -206,6 +273,9 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     reviewsRef.current = reviews;
   }, [reviews]);
+  useEffect(() => {
+    guideVideosRef.current = guideVideos;
+  }, [guideVideos]);
 
   // One-time initial seed of catalog/collections/shipping into Firestore if empty,
   // plus real-time listeners for all collections.
@@ -361,6 +431,17 @@ export function StoreProvider({ children }) {
       handleSnapshotError,
     );
 
+    const unsubGuideVideos = onSnapshot(
+      collection(db, "guideVideos"),
+      (snapshot) => {
+        if (!active) return;
+        const next = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setGuideVideos(sortGuideVideos(next));
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
+
     const unsubShipping = onSnapshot(
       shippingDocRef,
       (snapshot) => {
@@ -394,6 +475,7 @@ export function StoreProvider({ children }) {
       unsubOrders();
       unsubCollections();
       unsubReviews();
+      unsubGuideVideos();
       unsubShipping();
       unsubVisitors();
     };
@@ -406,6 +488,7 @@ export function StoreProvider({ children }) {
       shippingDestinations,
       collections,
       reviews,
+      guideVideos,
       monthlyVisitors,
       loading,
       syncError,
@@ -741,6 +824,102 @@ export function StoreProvider({ children }) {
       async deleteReview(id) {
         await deleteDoc(doc(db, "reviews", id));
       },
+      async addGuideVideo(videoItem) {
+        const cleanTitle = String(videoItem.title || "").trim();
+        if (!cleanTitle) throw new Error("Video title is required");
+        if (!videoItem.file && !videoItem.src) {
+          throw new Error("Upload a video file for this box");
+        }
+
+        const baseId = slugify(cleanTitle) || `guide-video-${Date.now()}`;
+        const idExists = guideVideosRef.current.some(
+          (item) => item.id === baseId,
+        );
+        const id = idExists
+          ? `${baseId}-${Date.now().toString().slice(-4)}`
+          : baseId;
+
+        let src = (videoItem.src || "").trim();
+        let storagePath = videoItem.storagePath || "";
+        if (videoItem.file) {
+          const uploaded = await uploadGuideVideoFile(videoItem.file, id);
+          src = uploaded.url;
+          storagePath = uploaded.path;
+        }
+
+        const sortOrder =
+          typeof videoItem.sortOrder === "number"
+            ? videoItem.sortOrder
+            : guideVideosRef.current.length;
+
+        const newVideo = {
+          id,
+          title: cleanTitle,
+          description: String(videoItem.description || "").trim(),
+          platform: "file",
+          src,
+          storagePath,
+          thumbnail: String(videoItem.thumbnail || "").trim(),
+          duration: String(videoItem.duration || "").trim() || "0:00",
+          url: "",
+          videoId: "",
+          sortOrder,
+          createdAtMs: Date.now(),
+        };
+
+        await setDoc(doc(db, "guideVideos", id), newVideo);
+        return newVideo;
+      },
+      async updateGuideVideo(id, updates) {
+        const current = guideVideosRef.current.find((item) => item.id === id);
+        if (!current) return;
+
+        let src = current.src || "";
+        let storagePath = current.storagePath || "";
+        if (updates.file) {
+          const uploaded = await uploadGuideVideoFile(updates.file, id);
+          if (storagePath && storagePath !== uploaded.path) {
+            await deleteGuideVideoFile(storagePath);
+          }
+          src = uploaded.url;
+          storagePath = uploaded.path;
+        } else if (updates.src !== undefined) {
+          src = String(updates.src || "").trim();
+        }
+
+        const next = {
+          ...current,
+          title: String(updates.title ?? current.title).trim() || current.title,
+          description:
+            updates.description !== undefined
+              ? String(updates.description || "").trim()
+              : current.description || "",
+          platform: "file",
+          src,
+          storagePath,
+          thumbnail:
+            updates.thumbnail !== undefined
+              ? String(updates.thumbnail || "").trim()
+              : current.thumbnail || "",
+          duration:
+            updates.duration !== undefined
+              ? String(updates.duration || "").trim() || current.duration
+              : current.duration || "0:00",
+          sortOrder:
+            typeof updates.sortOrder === "number"
+              ? updates.sortOrder
+              : current.sortOrder,
+        };
+
+        await setDoc(doc(db, "guideVideos", id), next, { merge: true });
+      },
+      async deleteGuideVideo(id) {
+        const current = guideVideosRef.current.find((item) => item.id === id);
+        if (current?.storagePath) {
+          await deleteGuideVideoFile(current.storagePath);
+        }
+        await deleteDoc(doc(db, "guideVideos", id));
+      },
     }),
     [
       products,
@@ -748,6 +927,7 @@ export function StoreProvider({ children }) {
       shippingDestinations,
       collections,
       reviews,
+      guideVideos,
       monthlyVisitors,
       loading,
       syncError,

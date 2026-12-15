@@ -2,8 +2,11 @@ import GuideHero from "../components/guide/GuideHero";
 import FragranceNotes from "../components/guide/FragranceNotes";
 import VideoJournal from "../components/guide/VideoJournal";
 import { guideSections } from "../components/guide/guideData";
+import { useStore } from "../context/StoreContext";
 
 function Guide() {
+  const { guideVideos } = useStore();
+
   return (
     <main className="guide-page min-h-screen overflow-hidden bg-[#F9F6ED] text-[#06503A]">
       <GuideHero />
@@ -42,7 +45,9 @@ function Guide() {
         </div>
       </section>
 
-      <VideoJournal />
+      <VideoJournal
+        videos={guideVideos.length > 0 ? guideVideos : undefined}
+      />
     </main>
   );
 }
