@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { Link } from "react-router";
+import { doc, getDoc } from "firebase/firestore";
 import {
   AnimatePresence,
   motion as Motion,
@@ -38,6 +39,7 @@ import {
   ORDER_STATUSES,
   useStore,
 } from "../context/StoreContext";
+import { db } from "../lib/firebase";
 import CustomSelect from "../shared/CustomSelect";
 
 const formatNaira = (amount = 0) =>
@@ -1174,6 +1176,124 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
   );
 }
 
+const ADMIN_SESSION_KEY = "eauphoria-admin-auth";
+
+function AdminLogin({ onSuccess }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [checking, setChecking] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const entered = password.trim();
+    if (!entered) {
+      setError("Enter the admin password.");
+      return;
+    }
+
+    setChecking(true);
+    setError("");
+    try {
+      const snap = await getDoc(doc(db, "settings", "admin"));
+      if (!snap.exists()) {
+        setError(
+          'No admin password found. In Firebase create settings/admin with a "password" field.',
+        );
+        return;
+      }
+      const stored = String(snap.data()?.password || "");
+      if (!stored) {
+        setError(
+          'Admin document is missing the "password" field in Firebase.',
+        );
+        return;
+      }
+      if (entered !== stored) {
+        setError("Incorrect password.");
+        return;
+      }
+      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      onSuccess();
+    } catch (err) {
+      setError(
+        err?.message ||
+          "Could not verify password. Check Firestore rules for settings/admin.",
+      );
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#F9F6ED] px-4 py-10 font-sans text-[#1b2e26]">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-md rounded-[28px] border border-[#06503A]/12 bg-white p-7 shadow-[0_24px_70px_-24px_rgba(6,80,58,0.22)] sm:p-8"
+      >
+        <p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#06503A]/55">
+          Eauphoria Scents
+        </p>
+        <h1 className="mt-2 font-serif text-3xl text-[#06503A]">Admin login</h1>
+        <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+          Enter the admin password saved in Firebase to manage the store.
+        </p>
+
+        <label className="mt-6 block font-sans text-xs text-[#06503A]/80">
+          Password
+          <div className="mt-1.5 flex items-center gap-2">
+            <input
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError("");
+              }}
+              autoFocus
+              autoComplete="current-password"
+              disabled={checking}
+              className="w-full rounded-xl border border-[#06503A]/15 bg-[#F9F6ED]/70 px-3.5 py-2.5 font-sans text-sm text-[#06503A] placeholder:text-[#06503A]/40 focus:border-[#06503A] focus:bg-white focus:outline-none disabled:opacity-60"
+              placeholder="Enter admin password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              disabled={checking}
+              className="shrink-0 rounded-xl border border-[#06503A]/15 px-3 py-2.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED] disabled:opacity-60"
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
+        </label>
+
+        {error && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+          >
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={checking}
+          className="mt-5 w-full rounded-full bg-[#06503A] px-6 py-3 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+        >
+          {checking ? "Checking…" : "Unlock dashboard"}
+        </button>
+
+        <Link
+          to="/"
+          className="mt-4 inline-flex text-xs font-medium text-[#06503A]/70 transition hover:text-[#06503A]"
+        >
+          ← Back to store
+        </Link>
+      </form>
+    </div>
+  );
+}
+
 function Admin() {
   const {
     products,
@@ -1204,12 +1324,25 @@ function Admin() {
     deleteGuideVideo,
   } = useStore();
 
+  const [isAuthed, setIsAuthed] = useState(
+    () => sessionStorage.getItem(ADMIN_SESSION_KEY) === "1",
+  );
   const [activeNav, setActiveNav] = useState("order");
   const [navDirection, setNavDirection] = useState(1);
   const shouldReduceMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const toastTimerRef = useRef(null);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    setIsAuthed(false);
+    setMobileMenuOpen(false);
+  };
+
+  if (!isAuthed) {
+    return <AdminLogin onSuccess={() => setIsAuthed(true)} />;
+  }
 
   // Orders view state
   const [orderTab, setOrderTab] = useState("all");
@@ -1555,6 +1688,16 @@ function Admin() {
               );
             })}
           </nav>
+
+          <div className="mt-auto space-y-2 pr-6 pt-6">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full rounded-full border border-white/20 px-4 py-2.5 text-left text-xs font-medium text-white/85 transition hover:bg-white/10 hover:text-white"
+            >
+              Log out
+            </button>
+          </div>
         </aside>
 
         {/* Right White Main Content */}
@@ -1579,6 +1722,13 @@ function Admin() {
                 </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-full border border-[#06503A]/15 px-4 py-2 text-xs font-medium text-[#06503A] transition hover:bg-[#F9F6ED] lg:hidden"
+            >
+              Log out
+            </button>
           </header>
 
           {syncError && (

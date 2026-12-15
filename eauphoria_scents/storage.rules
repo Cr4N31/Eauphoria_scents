@@ -1,7 +1,32 @@
-# Guide videos now use Supabase Storage (bucket: guide-videos), not Firebase Storage.
-# This file is kept only as a reminder — Firebase Storage rules are unused for videos.
-#
-# Supabase setup:
-# 1. Create a public bucket named "guide-videos"
-# 2. Allow public read + authenticated/anon upload for that bucket
-# 3. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local
+-- Paste into Supabase → SQL Editor → Run
+-- Fixes: "new row violates row-level security policy" on guide video uploads
+
+insert into storage.buckets (id, name, public)
+values ('guide-videos', 'guide-videos', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Public read guide videos" on storage.objects;
+drop policy if exists "Anon upload guide videos" on storage.objects;
+drop policy if exists "Anon update guide videos" on storage.objects;
+drop policy if exists "Anon delete guide videos" on storage.objects;
+
+create policy "Public read guide videos"
+on storage.objects for select
+to public
+using (bucket_id = 'guide-videos');
+
+create policy "Anon upload guide videos"
+on storage.objects for insert
+to anon, authenticated
+with check (bucket_id = 'guide-videos');
+
+create policy "Anon update guide videos"
+on storage.objects for update
+to anon, authenticated
+using (bucket_id = 'guide-videos')
+with check (bucket_id = 'guide-videos');
+
+create policy "Anon delete guide videos"
+on storage.objects for delete
+to anon, authenticated
+using (bucket_id = 'guide-videos');

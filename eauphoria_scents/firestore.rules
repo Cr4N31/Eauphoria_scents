@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Existing store collections (open like current admin — no auth yet)
+    match /products/{id} {
+      allow read, write: if true;
+    }
+    match /orders/{id} {
+      allow read, write: if true;
+    }
+    match /collections/{id} {
+      allow read, write: if true;
+    }
+    match /reviews/{id} {
+      allow read, write: if true;
+    }
+    // Required for Guide page video metadata
+    match /guideVideos/{id} {
+      allow read, write: if true;
+    }
+    // Includes settings/shipping and settings/admin (password field)
+    match /settings/{id} {
+      allow read, write: if true;
+    }
+    match /meta/{id} {
+      allow read, write: if true;
+    }
+    match /analytics/{id} {
+      allow read, write: if true;
+    }
+  }
+}
