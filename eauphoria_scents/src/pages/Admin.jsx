@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Film,
   LayoutGrid,
   Menu,
   Package,
@@ -913,6 +914,266 @@ function ReviewModal({ initialReview, onClose, onSave }) {
   );
 }
 
+function readVideoDuration(file) {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.onloadedmetadata = () => {
+      const total = Math.max(0, Math.round(video.duration || 0));
+      URL.revokeObjectURL(objectUrl);
+      const minutes = Math.floor(total / 60);
+      const seconds = String(total % 60).padStart(2, "0");
+      resolve(`${minutes}:${seconds}`);
+    };
+    video.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve("");
+    };
+    video.src = objectUrl;
+  });
+}
+
+function GuideVideoModal({ initialVideo, onClose, onSave }) {
+  const [form, setForm] = useState(() => ({
+    title: initialVideo?.title || "",
+    description: initialVideo?.description || "",
+    duration: initialVideo?.duration || "",
+    thumbnail: initialVideo?.thumbnail || "",
+    src: initialVideo?.src || "",
+  }));
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoFileName, setVideoFileName] = useState("");
+  const [thumbName, setThumbName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleVideoPick = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      setError("Please choose a video file (mp4, webm, mov).");
+      return;
+    }
+    if (file.size > 80 * 1024 * 1024) {
+      setError("Video must be 80MB or smaller.");
+      return;
+    }
+    setError("");
+    setVideoFile(file);
+    setVideoFileName(file.name);
+    const duration = await readVideoDuration(file);
+    if (duration) {
+      setForm((current) => ({ ...current, duration }));
+    }
+  };
+
+  const handleThumbUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 720, 0.82);
+      if (compressed) {
+        setForm((current) => ({ ...current, thumbnail: compressed }));
+        setThumbName(file.name);
+      }
+    } catch {
+      setError("Could not read that thumbnail image.");
+    }
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!form.title.trim()) {
+      setError("Add a title for this video box.");
+      return;
+    }
+    if (!initialVideo && !videoFile) {
+      setError("Upload a video file for this box.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await onSave({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        duration: form.duration.trim(),
+        thumbnail: form.thumbnail,
+        src: form.src,
+        file: videoFile || undefined,
+      });
+    } catch (err) {
+      setError(err?.message || "Failed to save guide video");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06503A]/35 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#06503A]/15 bg-white p-6 text-[#06503A] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#06503A]/55">
+              Guide page
+            </p>
+            <h2 className="mt-1 font-serif text-2xl text-[#06503A]">
+              {initialVideo ? "Edit guide video" : "Upload guide video"}
+            </h2>
+            <p className="mt-1 text-xs text-[#06503A]/65">
+              Videos appear in The Video Journal boxes on /guide. The first
+              video is featured.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid size-8 place-items-center rounded-full text-[#06503A]/60 hover:bg-[#F9F6ED]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <label className="block font-sans text-xs text-[#06503A]/80">
+            Title <span className="text-[#b87b48]">*</span>
+            <input
+              type="text"
+              required
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="How to make your fragrance last all day"
+              className={inputClass}
+            />
+          </label>
+
+          <label className="block font-sans text-xs text-[#06503A]/80">
+            Description
+            <textarea
+              rows={3}
+              value={form.description}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
+              placeholder="Short line under the featured video (optional)"
+              className={inputClass}
+            />
+          </label>
+
+          <div className="rounded-2xl border border-dashed border-[#06503A]/25 bg-[#F9F6ED]/60 p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#06503A] shadow-sm">
+                <Film className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-[#06503A]">
+                  Video file {initialVideo ? "" : "*"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#06503A]/60">
+                  MP4 / WebM / MOV · max 80MB. Stored in Supabase Storage.
+                </p>
+                <p className="mt-2 truncate text-[11px] text-[#06503A]/80">
+                  {videoFileName ||
+                    (form.src ? "Current uploaded video kept" : "No file yet")}
+                </p>
+                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#06503A] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:opacity-90">
+                  <Upload className="size-3.5" />
+                  {form.src || videoFile ? "Replace video" : "Choose video"}
+                  <input
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={handleVideoPick}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block font-sans text-xs text-[#06503A]/80">
+              Duration
+              <input
+                type="text"
+                value={form.duration}
+                onChange={(e) =>
+                  setForm({ ...form, duration: e.target.value })
+                }
+                placeholder="0:48"
+                className={inputClass}
+              />
+            </label>
+            <div className="block font-sans text-xs text-[#06503A]/80">
+              Cover image
+              <div className="mt-1.5 flex items-center gap-2">
+                {form.thumbnail ? (
+                  <img
+                    src={form.thumbnail}
+                    alt=""
+                    className="size-12 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="grid size-12 place-items-center rounded-lg bg-[#F9F6ED] text-[10px] text-[#06503A]/45">
+                    None
+                  </span>
+                )}
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#06503A]/20 px-3 py-2 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]">
+                  <Upload className="size-3" />
+                  {thumbName || "Upload"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleThumbUpload}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            >
+              {error}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-3 border-t border-[#06503A]/10 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="rounded-full border border-[#06503A]/20 px-5 py-2.5 font-sans text-xs font-medium text-[#06503A] transition hover:bg-[#F9F6ED] disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+            >
+              {saving
+                ? "Uploading…"
+                : initialVideo
+                  ? "Save changes"
+                  : "Upload to guide"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function Admin() {
   const {
     products,
@@ -920,6 +1181,7 @@ function Admin() {
     shippingDestinations,
     collections,
     reviews,
+    guideVideos,
     monthlyVisitors,
     syncError,
     addProduct,
@@ -937,6 +1199,9 @@ function Admin() {
     addReview,
     updateReview,
     deleteReview,
+    addGuideVideo,
+    updateGuideVideo,
+    deleteGuideVideo,
   } = useStore();
 
   const [activeNav, setActiveNav] = useState("order");
@@ -970,6 +1235,10 @@ function Admin() {
   // Reviews view state
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [editingReview, setEditingReview] = useState(null);
+
+  // Guide videos view state
+  const [guideVideoModalOpen, setGuideVideoModalOpen] = useState(false);
+  const [editingGuideVideo, setEditingGuideVideo] = useState(null);
 
   // Statistics view state
   const [chartMode, setChartMode] = useState("area");
@@ -1077,6 +1346,7 @@ function Admin() {
     { id: "product", label: "Product", icon: Package },
     { id: "collections", label: "Collections", icon: Sparkles },
     { id: "reviews", label: "Reviews", icon: Star },
+    { id: "videos", label: "Videos", icon: Film },
     { id: "stock", label: "Shipping", icon: Tag },
   ];
 
@@ -1140,6 +1410,18 @@ function Admin() {
     }
   };
 
+  const handleSaveGuideVideo = async (formData) => {
+    if (editingGuideVideo) {
+      await updateGuideVideo(editingGuideVideo.id, formData);
+      showToast(`Updated "${formData.title}"`);
+    } else {
+      await addGuideVideo(formData);
+      showToast(`Uploaded "${formData.title}" to Guide`);
+    }
+    setGuideVideoModalOpen(false);
+    setEditingGuideVideo(null);
+  };
+
   const handleAddTimeline = (event, orderId) => {
     event.preventDefault();
     if (!timelineTitle.trim()) return;
@@ -1156,6 +1438,7 @@ function Admin() {
     product: "Product",
     collections: "Collections",
     reviews: "Reviews",
+    videos: "Guide Videos",
     stock: "Shipping & Fees",
   }[activeNav];
 
@@ -1166,6 +1449,7 @@ function Admin() {
     product: `${filteredProducts.length} fragrances in catalog`,
     collections: `${collections.length} featured homepage collections`,
     reviews: `${reviews.length} client reviews on homepage`,
+    videos: `${guideVideos.length} videos on the Guide page`,
     stock: `${shippingDestinations.length} delivery zones configured`,
   }[activeNav];
 
@@ -2702,6 +2986,152 @@ function Admin() {
             </div>
           )}
 
+          {/* GUIDE VIDEOS VIEW */}
+          {activeNav === "videos" && (
+            <div className="mt-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="max-w-xl text-xs text-neutral-500">
+                  Upload videos into The Video Journal boxes on the Guide page.
+                  The first video is featured; the next three appear as the
+                  smaller boxes.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingGuideVideo(null);
+                    setGuideVideoModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#06503A] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                >
+                  <Plus className="size-3.5" />
+                  Upload video
+                </button>
+              </div>
+
+              {guideVideos.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-neutral-200 px-6 py-14 text-center">
+                  <Film className="mx-auto size-8 text-[#06503A]/35" />
+                  <p className="mt-3 font-serif text-xl text-[#06503A]">
+                    No guide videos yet
+                  </p>
+                  <p className="mt-1 text-xs text-neutral-400">
+                    Upload an MP4 to fill the featured box on /guide.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGuideVideo(null);
+                      setGuideVideoModalOpen(true);
+                    }}
+                    className="mt-4 rounded-full bg-[#06503A] px-4 py-2 text-xs font-medium text-white"
+                  >
+                    Upload first video
+                  </button>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {guideVideos.map((video, index) => (
+                    <article
+                      key={video.id}
+                      className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_6px_20px_-14px_rgba(0,0,0,0.12)]"
+                    >
+                      <div className="relative aspect-[9/16] max-h-64 w-full bg-[#06503A]/10 sm:max-h-72">
+                        {video.thumbnail ? (
+                          <img
+                            src={video.thumbnail}
+                            alt=""
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        ) : video.src ? (
+                          <video
+                            src={video.src}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        ) : null}
+                        <span className="absolute left-3 top-3 rounded-full bg-[#E0B790] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#1a1209]">
+                          {index === 0 ? "Featured" : `Box ${index + 1}`}
+                        </span>
+                        <span className="absolute bottom-3 right-3 rounded-md bg-black/55 px-2 py-1 text-[10px] text-white">
+                          {video.duration || "0:00"}
+                        </span>
+                      </div>
+                      <div className="p-4">
+                        <h3 className="font-sans text-sm font-semibold text-[#14231d]">
+                          {video.title}
+                        </h3>
+                        {video.description ? (
+                          <p className="mt-1 line-clamp-2 text-xs text-neutral-500">
+                            {video.description}
+                          </p>
+                        ) : null}
+                        <div className="mt-4 flex flex-wrap items-center justify-end gap-1.5 border-t border-neutral-100 pt-3">
+                          {index > 0 && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const topOrder =
+                                    typeof guideVideos[0]?.sortOrder ===
+                                    "number"
+                                      ? guideVideos[0].sortOrder
+                                      : 0;
+                                  await updateGuideVideo(video.id, {
+                                    sortOrder: topOrder - 1,
+                                  });
+                                  showToast(`"${video.title}" is now featured`);
+                                } catch (err) {
+                                  showToast(
+                                    err?.message ||
+                                      "Failed to update featured video",
+                                  );
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+                            >
+                              Make featured
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingGuideVideo(video);
+                              setGuideVideoModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+                          >
+                            <Pencil className="size-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${video.title}`}
+                            onClick={async () => {
+                              try {
+                                await deleteGuideVideo(video.id);
+                                showToast(`Removed "${video.title}"`);
+                              } catch (err) {
+                                showToast(
+                                  err?.message || "Failed to delete video",
+                                );
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-medium text-red-600 transition hover:bg-red-50"
+                          >
+                            <Trash2 className="size-3" />
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* SHIPPING / FEES VIEW */}
           {activeNav === "stock" && (
             <div className="mt-7 max-w-2xl">
@@ -2792,6 +3222,17 @@ function Admin() {
             setEditingReview(null);
           }}
           onSave={handleSaveReview}
+        />
+      )}
+
+      {guideVideoModalOpen && (
+        <GuideVideoModal
+          initialVideo={editingGuideVideo}
+          onClose={() => {
+            setGuideVideoModalOpen(false);
+            setEditingGuideVideo(null);
+          }}
+          onSave={handleSaveGuideVideo}
         />
       )}
 
