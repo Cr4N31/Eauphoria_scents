@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Calendar,
@@ -136,10 +136,6 @@ const ASSET_PRESETS = [
     src: "/assets/Roja Parfums Danger, Pour Homme 1.png",
   },
 ];
-
-// Phones render the admin at this layout width so every Tailwind breakpoint
-// (up to xl) matches the desktop dashboard.
-const ADMIN_DESKTOP_WIDTH = 1280;
 
 const PRODUCT_CATEGORIES = shopCategories.filter((c) => c !== "All products");
 const PRODUCT_STATUS_TAGS = shopStatuses.filter((s) => s !== "All");
@@ -943,17 +939,6 @@ function Admin() {
     deleteReview,
   } = useStore();
 
-  useLayoutEffect(() => {
-    const viewport = document.querySelector('meta[name="viewport"]');
-    if (!viewport) return;
-    const previousContent = viewport.getAttribute("content");
-    viewport.setAttribute("content", `width=${ADMIN_DESKTOP_WIDTH}`);
-    return () => {
-      if (previousContent === null) viewport.removeAttribute("content");
-      else viewport.setAttribute("content", previousContent);
-    };
-  }, []);
-
   const [activeNav, setActiveNav] = useState("order");
   const [navDirection, setNavDirection] = useState(1);
   const shouldReduceMotion = useReducedMotion();
@@ -1185,9 +1170,9 @@ function Admin() {
   }[activeNav];
 
   return (
-    <div className="min-h-screen bg-[#F9F6ED] p-3 font-sans text-[#1b2e26] sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#F9F6ED] p-0 font-sans text-[#1b2e26] sm:p-6 lg:p-8">
       {/* Main Elevated Shell */}
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-7xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_70px_-24px_rgba(6,80,58,0.22)]">
+      <div className="mx-auto flex min-h-screen max-w-7xl overflow-hidden rounded-none bg-white shadow-none sm:min-h-[calc(100vh-3rem)] sm:rounded-[28px] sm:shadow-[0_24px_70px_-24px_rgba(6,80,58,0.22)]">
         {/* Mobile Drawer Backdrop */}
         {mobileMenuOpen && (
           <div
@@ -1199,7 +1184,7 @@ function Admin() {
 
         {/* Left Forest Green Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col bg-[#06503A] py-8 pl-6 pr-0 text-white transition-transform duration-300 lg:static lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 flex w-[min(16.5rem,85vw)] shrink-0 flex-col bg-[#06503A] py-8 pl-6 pr-0 text-white shadow-[12px_0_40px_-20px_rgba(6,80,58,0.55)] transition-transform duration-300 lg:static lg:w-60 lg:translate-x-0 lg:shadow-none ${
             mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -1289,23 +1274,23 @@ function Admin() {
         </aside>
 
         {/* Right White Main Content */}
-        <main className="min-w-0 flex-1 bg-white px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+        <main className="min-w-0 flex-1 bg-white px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
           {/* Top Header Row */}
           <header className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open menu"
-                className="grid size-10 place-items-center rounded-xl border border-[#06503A]/15 text-[#06503A] transition hover:bg-[#F9F6ED] lg:hidden"
+                className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#06503A]/15 text-[#06503A] transition hover:bg-[#F9F6ED] lg:hidden"
               >
                 <Menu className="size-5" />
               </button>
-              <div>
-                <h1 className="font-sans text-2xl font-bold tracking-tight text-[#14231d] sm:text-[1.75rem]">
+              <div className="min-w-0">
+                <h1 className="font-sans text-[1.65rem] font-bold tracking-tight text-[#14231d] sm:text-[1.75rem]">
                   {headerTitle}
                 </h1>
-                <p className="mt-0.5 font-sans text-xs text-neutral-400">
+                <p className="mt-0.5 truncate font-sans text-xs text-neutral-400">
                   {headerSubtitle}
                 </p>
               </div>
@@ -1345,8 +1330,8 @@ function Admin() {
           {activeNav === "order" && (
             <div className="mt-7">
               {/* Filter Tabs + Date Range */}
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="-mx-1 flex items-center gap-5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden">
                   {ORDER_TABS.map((tab) => {
                     const active = orderTab === tab.id;
                     return (
@@ -1354,7 +1339,7 @@ function Admin() {
                         key={tab.id}
                         type="button"
                         onClick={() => setOrderTab(tab.id)}
-                        className={`relative pb-2 font-sans text-xs font-medium transition sm:text-sm ${
+                        className={`relative shrink-0 pb-2 font-sans text-sm font-medium transition ${
                           active
                             ? "text-[#06503A] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[#06503A]"
                             : "text-neutral-400 hover:text-[#06503A]"
@@ -1366,7 +1351,7 @@ function Admin() {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                <div className="hidden items-center gap-2 text-xs text-neutral-500 sm:flex">
                   <span className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600">
                     <Calendar className="size-3.5 text-[#06503A]" />
                     08 Dec 2026
@@ -1445,122 +1430,246 @@ function Admin() {
                       <div key={order.id} className="space-y-2">
                         <div
                           onClick={() => setSelectedOrderId(order.id)}
-                          className={`grid cursor-pointer grid-cols-1 items-center gap-3 rounded-2xl px-5 py-3.5 text-xs transition-all duration-200 md:grid-cols-[6.5rem_11.5rem_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_5rem] ${
+                          className={`cursor-pointer rounded-2xl px-4 py-4 text-sm transition-all duration-200 sm:px-5 sm:py-3.5 sm:text-xs ${
                             isSelected
                               ? "scale-[1.01] bg-[#06503A] text-white shadow-[0_18px_36px_-14px_rgba(6,80,58,0.55)]"
                               : "border border-neutral-200/80 bg-white text-neutral-700 hover:border-[#06503A]/30 hover:bg-[#F9F6ED]/40"
                           }`}
                         >
-                          {/* Id */}
-                          <span
-                            className={`font-semibold ${
-                              isSelected ? "text-white" : "text-[#14231d]"
-                            }`}
-                          >
-                            #{order.id.replace("ORD-", "")}
-                          </span>
-
-                          {/* Avatar + Name */}
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className={`grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
+                          {/* Mobile card */}
+                          <div className="md:hidden">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  className={`grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold ${
+                                    isSelected
+                                      ? "bg-[#E0B790] text-[#1a1209]"
+                                      : "bg-[#F9F6ED] text-[#06503A]"
+                                  }`}
+                                >
+                                  {getInitials(order.shipment?.recipient)}
+                                </span>
+                                <div className="min-w-0">
+                                  <p
+                                    className={`truncate font-semibold ${
+                                      isSelected
+                                        ? "text-white"
+                                        : "text-[#14231d]"
+                                    }`}
+                                  >
+                                    {order.shipment?.recipient}
+                                  </p>
+                                  <p
+                                    className={`mt-0.5 text-xs ${
+                                      isSelected
+                                        ? "text-white/70"
+                                        : "text-neutral-500"
+                                    }`}
+                                  >
+                                    #{order.id.replace("ORD-", "")} ·{" "}
+                                    {formatOrderDate(order.createdAt)}
+                                  </p>
+                                </div>
+                              </div>
+                              <div
+                                className="flex shrink-0 items-center gap-1"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedOrderId(order.id);
+                                    setExpandedOrderId(
+                                      isExpanded ? null : order.id,
+                                    );
+                                  }}
+                                  aria-label={`Manage ${order.id}`}
+                                  className={`grid size-9 place-items-center rounded-lg transition ${
+                                    isSelected
+                                      ? "bg-white/15 text-white hover:bg-white/25"
+                                      : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                                  }`}
+                                >
+                                  <Settings className="size-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedOrderId(order.id);
+                                    setExpandedOrderId(
+                                      isExpanded ? null : order.id,
+                                    );
+                                  }}
+                                  aria-label={`Toggle details for ${order.id}`}
+                                  className={`grid size-9 place-items-center rounded-lg transition ${
+                                    isSelected
+                                      ? "bg-white/15 text-white hover:bg-white/25"
+                                      : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                                  }`}
+                                >
+                                  {isExpanded ? (
+                                    <ChevronUp className="size-4" />
+                                  ) : (
+                                    <ChevronDown className="size-4" />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                            <p
+                              className={`mt-3 line-clamp-2 text-xs leading-relaxed ${
                                 isSelected
-                                  ? "bg-[#E0B790] text-[#1a1209]"
-                                  : "bg-[#F9F6ED] text-[#06503A]"
+                                  ? "text-white/80"
+                                  : "text-neutral-500"
                               }`}
                             >
-                              {getInitials(order.shipment?.recipient)}
-                            </span>
+                              {order.shipment?.deliveryAddress ||
+                                order.destination}
+                            </p>
+                            <div className="mt-3 flex items-center justify-between gap-3">
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                  isSelected
+                                    ? statusUi.activeText
+                                    : statusUi.text
+                                }`}
+                              >
+                                <span
+                                  className={`size-2 rounded-full ${
+                                    isSelected
+                                      ? statusUi.activeDot
+                                      : statusUi.dot
+                                  }`}
+                                />
+                                {statusUi.label}
+                              </span>
+                              <span
+                                className={`text-sm font-semibold ${
+                                  isSelected ? "text-white" : "text-[#14231d]"
+                                }`}
+                              >
+                                {formatNaira(orderTotal(order))}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Desktop row */}
+                          <div className="hidden grid-cols-[6.5rem_11.5rem_minmax(0,1fr)_6.5rem_6.5rem_6.5rem_5rem] items-center gap-3 md:grid">
                             <span
-                              className={`truncate font-medium ${
+                              className={`font-semibold ${
                                 isSelected ? "text-white" : "text-[#14231d]"
                               }`}
                             >
-                              {order.shipment?.recipient}
+                              #{order.id.replace("ORD-", "")}
                             </span>
-                          </div>
 
-                          {/* Address */}
-                          <span
-                            className={`truncate ${
-                              isSelected ? "text-white/85" : "text-neutral-500"
-                            }`}
-                          >
-                            {order.shipment?.deliveryAddress ||
-                              order.destination}
-                          </span>
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
+                                  isSelected
+                                    ? "bg-[#E0B790] text-[#1a1209]"
+                                    : "bg-[#F9F6ED] text-[#06503A]"
+                                }`}
+                              >
+                                {getInitials(order.shipment?.recipient)}
+                              </span>
+                              <span
+                                className={`truncate font-medium ${
+                                  isSelected ? "text-white" : "text-[#14231d]"
+                                }`}
+                              >
+                                {order.shipment?.recipient}
+                              </span>
+                            </div>
 
-                          {/* Date */}
-                          <span
-                            className={
-                              isSelected ? "text-white/85" : "text-neutral-500"
-                            }
-                          >
-                            {formatOrderDate(order.createdAt)}
-                          </span>
-
-                          {/* Price */}
-                          <span
-                            className={`font-semibold ${
-                              isSelected ? "text-white" : "text-[#14231d]"
-                            }`}
-                          >
-                            {formatNaira(orderTotal(order))}
-                          </span>
-
-                          {/* Status */}
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-medium ${
-                              isSelected ? statusUi.activeText : statusUi.text
-                            }`}
-                          >
                             <span
-                              className={`size-2 rounded-full ${
-                                isSelected ? statusUi.activeDot : statusUi.dot
+                              className={`truncate ${
+                                isSelected
+                                  ? "text-white/85"
+                                  : "text-neutral-500"
                               }`}
-                            />
-                            {statusUi.label}
-                          </span>
+                            >
+                              {order.shipment?.deliveryAddress ||
+                                order.destination}
+                            </span>
 
-                          {/* Actions */}
-                          <div
-                            className="flex items-center justify-end gap-1.5"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedOrderId(order.id);
-                                setExpandedOrderId(isExpanded ? null : order.id);
-                              }}
-                              aria-label={`Manage ${order.id}`}
-                              className={`grid size-7 place-items-center rounded-lg transition ${
+                            <span
+                              className={
                                 isSelected
-                                  ? "bg-white/15 text-white hover:bg-white/25"
-                                  : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                                  ? "text-white/85"
+                                  : "text-neutral-500"
+                              }
+                            >
+                              {formatOrderDate(order.createdAt)}
+                            </span>
+
+                            <span
+                              className={`font-semibold ${
+                                isSelected ? "text-white" : "text-[#14231d]"
                               }`}
                             >
-                              <Settings className="size-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedOrderId(order.id);
-                                setExpandedOrderId(isExpanded ? null : order.id);
-                              }}
-                              aria-label={`Toggle details for ${order.id}`}
-                              className={`grid size-7 place-items-center rounded-lg transition ${
+                              {formatNaira(orderTotal(order))}
+                            </span>
+
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-medium ${
                                 isSelected
-                                  ? "bg-white/15 text-white hover:bg-white/25"
-                                  : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                                  ? statusUi.activeText
+                                  : statusUi.text
                               }`}
                             >
-                              {isExpanded ? (
-                                <ChevronUp className="size-3.5" />
-                              ) : (
-                                <ChevronDown className="size-3.5" />
-                              )}
-                            </button>
+                              <span
+                                className={`size-2 rounded-full ${
+                                  isSelected
+                                    ? statusUi.activeDot
+                                    : statusUi.dot
+                                }`}
+                              />
+                              {statusUi.label}
+                            </span>
+
+                            <div
+                              className="flex items-center justify-end gap-1.5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedOrderId(order.id);
+                                  setExpandedOrderId(
+                                    isExpanded ? null : order.id,
+                                  );
+                                }}
+                                aria-label={`Manage ${order.id}`}
+                                className={`grid size-7 place-items-center rounded-lg transition ${
+                                  isSelected
+                                    ? "bg-white/15 text-white hover:bg-white/25"
+                                    : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                                }`}
+                              >
+                                <Settings className="size-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedOrderId(order.id);
+                                  setExpandedOrderId(
+                                    isExpanded ? null : order.id,
+                                  );
+                                }}
+                                aria-label={`Toggle details for ${order.id}`}
+                                className={`grid size-7 place-items-center rounded-lg transition ${
+                                  isSelected
+                                    ? "bg-white/15 text-white hover:bg-white/25"
+                                    : "text-neutral-500 hover:bg-[#F9F6ED] hover:text-[#06503A]"
+                                }`}
+                              >
+                                {isExpanded ? (
+                                  <ChevronUp className="size-3.5" />
+                                ) : (
+                                  <ChevronDown className="size-3.5" />
+                                )}
+                              </button>
+                            </div>
                           </div>
                         </div>
 
