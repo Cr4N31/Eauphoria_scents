@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Calendar,
@@ -136,6 +136,10 @@ const ASSET_PRESETS = [
     src: "/assets/Roja Parfums Danger, Pour Homme 1.png",
   },
 ];
+
+// Phones render the admin at this layout width so every Tailwind breakpoint
+// (up to xl) matches the desktop dashboard.
+const ADMIN_DESKTOP_WIDTH = 1280;
 
 const PRODUCT_CATEGORIES = shopCategories.filter((c) => c !== "All products");
 const PRODUCT_STATUS_TAGS = shopStatuses.filter((s) => s !== "All");
@@ -938,6 +942,17 @@ function Admin() {
     updateReview,
     deleteReview,
   } = useStore();
+
+  useLayoutEffect(() => {
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (!viewport) return;
+    const previousContent = viewport.getAttribute("content");
+    viewport.setAttribute("content", `width=${ADMIN_DESKTOP_WIDTH}`);
+    return () => {
+      if (previousContent === null) viewport.removeAttribute("content");
+      else viewport.setAttribute("content", previousContent);
+    };
+  }, []);
 
   const [activeNav, setActiveNav] = useState("order");
   const [navDirection, setNavDirection] = useState(1);
