@@ -27,9 +27,13 @@ function PromoBanner() {
             <span className="relative inline-block px-7 py-2.5">
               <span
                 aria-hidden="true"
-                className={`absolute inset-0 bg-[#06503A] ${BRUSH_SHAPE}`}
+                className={`absolute inset-0 ${BRUSH_SHAPE}`}
+                style={{ backgroundColor: banner.taglineBg || "#06503A" }}
               />
-              <span className="relative font-script text-xl text-white sm:text-2xl">
+              <span
+                className="relative font-script text-xl sm:text-2xl"
+                style={{ color: banner.taglineText || "#FFFFFF" }}
+              >
                 {banner.tagline}
               </span>
             </span>

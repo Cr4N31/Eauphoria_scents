@@ -1619,6 +1619,14 @@ function Admin() {
     try {
       await updatePromoBanner({
         ...bannerForm,
+        taglineBg:
+          bannerForm.taglineBg ||
+          promoBanner?.taglineBg ||
+          DEFAULT_PROMO_BANNER.taglineBg,
+        taglineText:
+          bannerForm.taglineText ||
+          promoBanner?.taglineText ||
+          DEFAULT_PROMO_BANNER.taglineText,
         ctaLabel:
           promoBanner?.ctaLabel || DEFAULT_PROMO_BANNER.ctaLabel,
         ctaHref: promoBanner?.ctaHref || DEFAULT_PROMO_BANNER.ctaHref,
@@ -3147,6 +3155,65 @@ function Admin() {
                     />
                   </label>
 
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Tagline background
+                      <span className="mt-1.5 flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={bannerForm.taglineBg || "#06503A"}
+                          onChange={(e) =>
+                            setBannerForm((current) => ({
+                              ...current,
+                              taglineBg: e.target.value,
+                            }))
+                          }
+                          className="h-10 w-12 cursor-pointer rounded-lg border border-[#06503A]/15 bg-white p-1"
+                        />
+                        <input
+                          type="text"
+                          value={bannerForm.taglineBg || "#06503A"}
+                          onChange={(e) =>
+                            setBannerForm((current) => ({
+                              ...current,
+                              taglineBg: e.target.value,
+                            }))
+                          }
+                          className={inputClass + " mt-0"}
+                          placeholder="#06503A"
+                        />
+                      </span>
+                    </label>
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Tagline text colour
+                      <span className="mt-1.5 flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={bannerForm.taglineText || "#FFFFFF"}
+                          onChange={(e) =>
+                            setBannerForm((current) => ({
+                              ...current,
+                              taglineText: e.target.value,
+                            }))
+                          }
+                          className="h-10 w-12 cursor-pointer rounded-lg border border-[#06503A]/15 bg-white p-1"
+                        />
+                        <input
+                          type="text"
+                          value={bannerForm.taglineText || "#FFFFFF"}
+                          onChange={(e) =>
+                            setBannerForm((current) => ({
+                              ...current,
+                              taglineText: e.target.value,
+                            }))
+                          }
+                          className={inputClass + " mt-0"}
+                          placeholder="#FFFFFF"
+                        />
+                      </span>
+                    </label>
+                  </div>
+
                   <label className="block font-sans text-xs text-[#06503A]/80">
                     Heading
                     <textarea
@@ -3272,7 +3339,14 @@ function Admin() {
                     ) : null}
                     <div className="grid gap-5 p-6 lg:grid-cols-2 lg:items-center">
                       <div>
-                        <span className="inline-block rounded-sm bg-[#06503A] px-3 py-1.5 font-script text-lg text-white">
+                        <span
+                          className="inline-block rounded-sm px-3 py-1.5 font-script text-lg"
+                          style={{
+                            backgroundColor:
+                              bannerForm.taglineBg || "#06503A",
+                            color: bannerForm.taglineText || "#FFFFFF",
+                          }}
+                        >
                           {bannerForm.tagline || "Tagline"}
                         </span>
                         <h3 className="mt-4 font-heading text-2xl uppercase leading-tight text-[#06503A]">

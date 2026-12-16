@@ -77,6 +77,8 @@ export const DEFAULT_SHIPPING_DESTINATIONS = [
 
 export const DEFAULT_PROMO_BANNER = {
   tagline: "Fine Fragrance Collection",
+  taglineBg: "#06503A",
+  taglineText: "#FFFFFF",
   heading: "Contemporary fragrances designed for everyday elegance",
   description:
     "A curated range of premium fine fragrances, crafted for those who appreciate modern perfumery with a refined, long-lasting character.",
@@ -493,6 +495,10 @@ export function StoreProvider({ children }) {
           ...DEFAULT_PROMO_BANNER,
           ...data,
           tagline: String(data.tagline || DEFAULT_PROMO_BANNER.tagline),
+          taglineBg: String(data.taglineBg || DEFAULT_PROMO_BANNER.taglineBg),
+          taglineText: String(
+            data.taglineText || DEFAULT_PROMO_BANNER.taglineText,
+          ),
           heading: String(data.heading || DEFAULT_PROMO_BANNER.heading),
           description: String(
             data.description || DEFAULT_PROMO_BANNER.description,
@@ -986,6 +992,12 @@ export function StoreProvider({ children }) {
           tagline:
             String(updates.tagline ?? current.tagline).trim() ||
             DEFAULT_PROMO_BANNER.tagline,
+          taglineBg:
+            String(updates.taglineBg ?? current.taglineBg).trim() ||
+            DEFAULT_PROMO_BANNER.taglineBg,
+          taglineText:
+            String(updates.taglineText ?? current.taglineText).trim() ||
+            DEFAULT_PROMO_BANNER.taglineText,
           heading:
             String(updates.heading ?? current.heading).trim() ||
             DEFAULT_PROMO_BANNER.heading,
