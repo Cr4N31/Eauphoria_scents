@@ -38,7 +38,6 @@ import {
 } from "motion/react";
 import { shopCategories, shopStatuses } from "../data/shop";
 import {
-  DEFAULT_CONTACT,
   DEFAULT_PROMO_BANNER,
   DEFAULT_REVIEW_THEMES,
   ORDER_STATUSES,
@@ -1321,7 +1320,6 @@ function Admin() {
     reviews,
     guideVideos,
     promoBanner,
-    contact,
     contactInquiries,
     monthlyVisitors,
     syncError,
@@ -1345,8 +1343,6 @@ function Admin() {
     deleteGuideVideo,
     updatePromoBanner,
     resetPromoBanner,
-    updateContact,
-    resetContact,
     markContactInquiryRead,
     deleteContactInquiry,
   } = useStore();
@@ -1417,22 +1413,8 @@ function Admin() {
     });
   }, [promoBanner, bannerSaving]);
 
-  // Contact page view state
-  const [contactForm, setContactForm] = useState(() => ({
-    ...DEFAULT_CONTACT,
-    ...(contact || {}),
-  }));
-  const [contactSaving, setContactSaving] = useState(false);
+  // Contact inquiries inbox state
   const [selectedInquiryId, setSelectedInquiryId] = useState(null);
-  const [showContactPageSettings, setShowContactPageSettings] = useState(false);
-
-  useEffect(() => {
-    if (contactSaving || !contact) return;
-    setContactForm({
-      ...DEFAULT_CONTACT,
-      ...contact,
-    });
-  }, [contact, contactSaving]);
 
   useEffect(() => {
     if (!contactInquiries.length) {
@@ -1692,35 +1674,6 @@ function Admin() {
       showToast(err?.message || "Failed to reset banner");
     } finally {
       setBannerSaving(false);
-    }
-  };
-
-  const handleSaveContact = async (event) => {
-    event.preventDefault();
-    if (!contactForm.email.trim() || !contactForm.phone.trim()) {
-      showToast("Phone and email are required");
-      return;
-    }
-    setContactSaving(true);
-    try {
-      await updateContact(contactForm);
-      showToast("Contact page updated");
-    } catch (err) {
-      showToast(err?.message || "Failed to save contact details");
-    } finally {
-      setContactSaving(false);
-    }
-  };
-
-  const handleResetContact = async () => {
-    setContactSaving(true);
-    try {
-      await resetContact();
-      showToast("Contact details reset to defaults");
-    } catch (err) {
-      showToast(err?.message || "Failed to reset contact details");
-    } finally {
-      setContactSaving(false);
     }
   };
 
@@ -3644,209 +3597,6 @@ function Admin() {
                   })()}
                 </div>
               )}
-
-              <div className="border-t border-neutral-100 pt-4">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowContactPageSettings((open) => !open)
-                  }
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#06503A] transition hover:opacity-80"
-                >
-                  {showContactPageSettings ? (
-                    <ChevronUp className="size-3.5" />
-                  ) : (
-                    <ChevronDown className="size-3.5" />
-                  )}
-                  {showContactPageSettings
-                    ? "Hide Contact page settings"
-                    : "Edit Contact page & footer details"}
-                </button>
-
-                {showContactPageSettings ? (
-                  <form
-                    onSubmit={handleSaveContact}
-                    className="mt-4 max-w-3xl space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-5"
-                  >
-                    <label className="block font-sans text-xs text-[#06503A]/80">
-                      Eyebrow
-                      <input
-                        type="text"
-                        value={contactForm.eyebrow}
-                        onChange={(e) =>
-                          setContactForm((current) => ({
-                            ...current,
-                            eyebrow: e.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                        placeholder="The Eauphoria concierge"
-                      />
-                    </label>
-
-                    <label className="block font-sans text-xs text-[#06503A]/80">
-                      Heading
-                      <textarea
-                        rows={2}
-                        value={contactForm.heading}
-                        onChange={(e) =>
-                          setContactForm((current) => ({
-                            ...current,
-                            heading: e.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                      />
-                    </label>
-
-                    <label className="block font-sans text-xs text-[#06503A]/80">
-                      Supporting text
-                      <textarea
-                        rows={3}
-                        value={contactForm.subtext}
-                        onChange={(e) =>
-                          setContactForm((current) => ({
-                            ...current,
-                            subtext: e.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                      />
-                    </label>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block font-sans text-xs text-[#06503A]/80">
-                        Phone label
-                        <input
-                          type="text"
-                          value={contactForm.phoneTitle}
-                          onChange={(e) =>
-                            setContactForm((current) => ({
-                              ...current,
-                              phoneTitle: e.target.value,
-                            }))
-                          }
-                          className={inputClass}
-                        />
-                      </label>
-                      <label className="block font-sans text-xs text-[#06503A]/80">
-                        Phone / WhatsApp number
-                        <input
-                          type="text"
-                          required
-                          value={contactForm.phone}
-                          onChange={(e) =>
-                            setContactForm((current) => ({
-                              ...current,
-                              phone: e.target.value,
-                            }))
-                          }
-                          className={inputClass}
-                          placeholder="+234..."
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block font-sans text-xs text-[#06503A]/80">
-                        Hours label
-                        <input
-                          type="text"
-                          value={contactForm.hoursTitle}
-                          onChange={(e) =>
-                            setContactForm((current) => ({
-                              ...current,
-                              hoursTitle: e.target.value,
-                            }))
-                          }
-                          className={inputClass}
-                        />
-                      </label>
-                      <label className="block font-sans text-xs text-[#06503A]/80">
-                        Email label
-                        <input
-                          type="text"
-                          value={contactForm.emailTitle}
-                          onChange={(e) =>
-                            setContactForm((current) => ({
-                              ...current,
-                              emailTitle: e.target.value,
-                            }))
-                          }
-                          className={inputClass}
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block font-sans text-xs text-[#06503A]/80">
-                        Weekday hours
-                        <input
-                          type="text"
-                          value={contactForm.hoursWeekday}
-                          onChange={(e) =>
-                            setContactForm((current) => ({
-                              ...current,
-                              hoursWeekday: e.target.value,
-                            }))
-                          }
-                          className={inputClass}
-                        />
-                      </label>
-                      <label className="block font-sans text-xs text-[#06503A]/80">
-                        Weekend hours
-                        <input
-                          type="text"
-                          value={contactForm.hoursWeekend}
-                          onChange={(e) =>
-                            setContactForm((current) => ({
-                              ...current,
-                              hoursWeekend: e.target.value,
-                            }))
-                          }
-                          className={inputClass}
-                        />
-                      </label>
-                    </div>
-
-                    <label className="block font-sans text-xs text-[#06503A]/80">
-                      Contact email
-                      <input
-                        type="email"
-                        required
-                        value={contactForm.email}
-                        onChange={(e) =>
-                          setContactForm((current) => ({
-                            ...current,
-                            email: e.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                        placeholder="info@eauphoria.com"
-                      />
-                    </label>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
-                      <button
-                        type="button"
-                        disabled={contactSaving}
-                        onClick={handleResetContact}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-600 transition hover:border-[#06503A]/30 hover:text-[#06503A] disabled:opacity-50"
-                      >
-                        <RotateCcw className="size-3.5" />
-                        Reset defaults
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={contactSaving}
-                        className="rounded-full bg-[#06503A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-                      >
-                        {contactSaving ? "Saving…" : "Save contact"}
-                      </button>
-                    </div>
-                  </form>
-                ) : null}
-              </div>
             </div>
           )}
 
