@@ -58,7 +58,7 @@ function PromoBanner() {
               src={banner.bottleImage}
               alt={banner.bottleAlt || "Fragrance bottle"}
               loading="lazy"
-              className="max-h-64 w-auto rotate-[20deg] object-contain drop-shadow-[0_25px_30px_rgba(60,30,10,0.35)] sm:max-h-80 lg:max-h-[22rem]"
+              className="max-h-64 w-auto rotate-[20deg] bg-transparent object-contain drop-shadow-[0_25px_30px_rgba(60,30,10,0.35)] sm:max-h-80 lg:max-h-[22rem]"
             />
           </div>
         </div>
