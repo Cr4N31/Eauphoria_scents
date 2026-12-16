@@ -7,6 +7,12 @@ import {
   Mail,
   Phone,
 } from "lucide-react";
+import {
+  DEFAULT_CONTACT,
+  contactEmailHref,
+  contactPhoneHref,
+  useStore,
+} from "../context/StoreContext";
 
 const INQUIRY_TYPES = [
   "Fragrance recommendations",
@@ -35,25 +41,6 @@ const INITIAL_FORM = {
   productOrOrder: "",
   message: "",
 };
-
-const CONTACT_INFO = [
-  {
-    icon: Phone,
-    title: "Call & WhatsApp",
-    lines: [{ text: "(00) 1234-5678", href: "tel:+0012345678" }],
-  },
-  {
-    icon: Clock,
-    title: "Working Hours",
-    // Placeholder hours, replace with your real ones
-    lines: [{ text: "Mon to Sat: 9am-6pm" }, { text: "Sunday: Closed" }],
-  },
-  {
-    icon: Mail,
-    title: "Write to Us",
-    lines: [{ text: "info@eauphoria.com", href: "mailto:info@eauphoria.com" }],
-  },
-];
 
 const labelClass = "mb-2 block font-sans text-xs font-medium text-neutral-800";
 const fieldClass =
@@ -264,8 +251,38 @@ function Select({
 }
 
 export default function Contact() {
+  const { contact } = useStore();
+  const info = { ...DEFAULT_CONTACT, ...(contact || {}) };
   const [form, setForm] = useState(INITIAL_FORM);
   const [emailPrompt, setEmailPrompt] = useState(false);
+
+  const contactCards = [
+    {
+      icon: Phone,
+      title: info.phoneTitle,
+      lines: [
+        {
+          text: info.phone,
+          href: contactPhoneHref(info.phone),
+        },
+      ],
+    },
+    {
+      icon: Clock,
+      title: info.hoursTitle,
+      lines: [{ text: info.hoursWeekday }, { text: info.hoursWeekend }],
+    },
+    {
+      icon: Mail,
+      title: info.emailTitle,
+      lines: [
+        {
+          text: info.email,
+          href: contactEmailHref(info.email),
+        },
+      ],
+    },
+  ];
 
   const handleChange = (event) => {
     setForm((previous) => ({
@@ -292,7 +309,7 @@ export default function Contact() {
       body,
     });
 
-    window.location.href = `mailto:info@eauphoria.com?${params.toString()}`;
+    window.location.href = `${contactEmailHref(info.email)}?${params.toString()}`;
     setEmailPrompt(true);
   };
 
@@ -302,15 +319,14 @@ export default function Contact() {
         {/* Hero */}
         <header>
           <span className="inline-block rounded-full font-script text-xl font-medium text-sand">
-            The Eauphoria concierge
+            {info.eyebrow}
           </span>
           <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
             <h1 className="max-w-2xl font-heading text-5xl font-medium leading-[1.02] tracking-tighter text-[#06503A] sm:text-6xl lg:text-7xl">
-              Let&rsquo;s find a scent that feels like you.
+              {info.heading}
             </h1>
             <p className="max-w-xs font-sans text-sm leading-relaxed text-neutral-700 md:text-right">
-              Ask about a fragrance, get help choosing your next signature
-              scent, or reach out about an order. We&rsquo;re happy to help.
+              {info.subtext}
             </p>
           </div>
         </header>
@@ -438,7 +454,7 @@ export default function Contact() {
               className="font-sans text-xs text-[#06503A]"
             >
               {emailPrompt &&
-                "Your email app should open with your message. If it doesn’t, email info@eauphoria.com."}
+                `Your email app should open with your message. If it doesn’t, email ${info.email}.`}
             </p>
           </div>
         </form>
@@ -454,7 +470,7 @@ export default function Contact() {
           aria-label="Other ways to reach us"
           className="mt-12 grid gap-10 text-center sm:grid-cols-3"
         >
-          {CONTACT_INFO.map(({ icon: Icon, title, lines }) => (
+          {contactCards.map(({ icon: Icon, title, lines }) => (
             <div key={title} className="flex flex-col items-center">
               <span className="grid size-14 place-items-center rounded-full bg-[#E0B790]/30 text-[#06503A]">
                 <Icon aria-hidden="true" className="size-5" />

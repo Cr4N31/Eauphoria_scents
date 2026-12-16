@@ -89,6 +89,45 @@ export const DEFAULT_PROMO_BANNER = {
   bottleAlt: "Eauphoria fragrance bottle",
 };
 
+export const DEFAULT_CONTACT = {
+  eyebrow: "The Eauphoria concierge",
+  heading: "Let's find a scent that feels like you.",
+  subtext:
+    "Ask about a fragrance, get help choosing your next signature scent, or reach out about an order. We're happy to help.",
+  phoneTitle: "Call & WhatsApp",
+  phone: "(00) 1234-5678",
+  hoursTitle: "Working Hours",
+  hoursWeekday: "Mon to Sat: 9am-6pm",
+  hoursWeekend: "Sunday: Closed",
+  emailTitle: "Write to Us",
+  email: "info@eauphoria.com",
+};
+
+function normalizeContact(data = {}) {
+  return {
+    eyebrow: String(data.eyebrow || DEFAULT_CONTACT.eyebrow),
+    heading: String(data.heading || DEFAULT_CONTACT.heading),
+    subtext: String(data.subtext || DEFAULT_CONTACT.subtext),
+    phoneTitle: String(data.phoneTitle || DEFAULT_CONTACT.phoneTitle),
+    phone: String(data.phone || DEFAULT_CONTACT.phone),
+    hoursTitle: String(data.hoursTitle || DEFAULT_CONTACT.hoursTitle),
+    hoursWeekday: String(data.hoursWeekday || DEFAULT_CONTACT.hoursWeekday),
+    hoursWeekend: String(data.hoursWeekend || DEFAULT_CONTACT.hoursWeekend),
+    emailTitle: String(data.emailTitle || DEFAULT_CONTACT.emailTitle),
+    email: String(data.email || DEFAULT_CONTACT.email),
+  };
+}
+
+export function contactPhoneHref(phone = "") {
+  const digits = String(phone).replace(/[^\d+]/g, "");
+  return digits ? `tel:${digits}` : "tel:";
+}
+
+export function contactEmailHref(email = "") {
+  const clean = String(email).trim();
+  return clean ? `mailto:${clean}` : "mailto:";
+}
+
 const PROMO_BANNER_CACHE_KEY = "eauphoria-promo-banner-v1";
 
 function normalizePromoBanner(data = {}) {
@@ -306,6 +345,7 @@ export function StoreProvider({ children }) {
   const [promoBannerReady, setPromoBannerReady] = useState(
     () => Boolean(readPromoBannerCache()),
   );
+  const [contact, setContact] = useState(DEFAULT_CONTACT);
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -319,6 +359,7 @@ export function StoreProvider({ children }) {
   const reviewsRef = useRef(reviews);
   const guideVideosRef = useRef(guideVideos);
   const promoBannerRef = useRef(promoBanner);
+  const contactRef = useRef(contact);
 
   useEffect(() => {
     productsRef.current = products;
@@ -341,6 +382,9 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     promoBannerRef.current = promoBanner;
   }, [promoBanner]);
+  useEffect(() => {
+    contactRef.current = contact;
+  }, [contact]);
 
   // One-time initial seed of catalog/collections/shipping into Firestore if empty,
   // plus real-time listeners for all collections.
@@ -350,6 +394,7 @@ export function StoreProvider({ children }) {
     const visitorsDocRef = doc(db, "analytics", `visitors-${year}`);
     const shippingDocRef = doc(db, "settings", "shipping");
     const promoBannerDocRef = doc(db, "settings", "promoBanner");
+    const contactDocRef = doc(db, "settings", "contact");
     const initMetaRef = doc(db, "meta", "storeInit");
 
     const handleSnapshotError = (err) => {
@@ -433,6 +478,14 @@ export function StoreProvider({ children }) {
             });
           }
           updates.promoBannerSeeded = true;
+        }
+
+        if (!meta.contactSeeded) {
+          const contactSnap = await getDoc(contactDocRef);
+          if (!contactSnap.exists()) {
+            await setDoc(contactDocRef, DEFAULT_CONTACT);
+          }
+          updates.contactSeeded = true;
         }
 
         if (Object.keys(updates).length > 0) {
@@ -557,6 +610,20 @@ export function StoreProvider({ children }) {
       },
     );
 
+    const unsubContact = onSnapshot(
+      contactDocRef,
+      (snapshot) => {
+        if (!active) return;
+        if (!snapshot.exists()) {
+          setContact(DEFAULT_CONTACT);
+          return;
+        }
+        setContact(normalizeContact(snapshot.data() || {}));
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
+
     const unsubVisitors = onSnapshot(
       visitorsDocRef,
       (snapshot) => {
@@ -581,6 +648,7 @@ export function StoreProvider({ children }) {
       unsubGuideVideos();
       unsubShipping();
       unsubPromoBanner();
+      unsubContact();
       unsubVisitors();
     };
   }, []);
@@ -595,6 +663,7 @@ export function StoreProvider({ children }) {
       guideVideos,
       promoBanner,
       promoBannerReady,
+      contact,
       monthlyVisitors,
       loading,
       syncError,
@@ -1074,6 +1143,16 @@ export function StoreProvider({ children }) {
         writePromoBannerCache(next);
         return next;
       },
+      async updateContact(updates) {
+        const current = contactRef.current || DEFAULT_CONTACT;
+        const next = normalizeContact({ ...current, ...updates });
+        await setDoc(doc(db, "settings", "contact"), next, { merge: true });
+        return next;
+      },
+      async resetContact() {
+        await setDoc(doc(db, "settings", "contact"), DEFAULT_CONTACT);
+        return DEFAULT_CONTACT;
+      },
     }),
     [
       products,
@@ -1084,6 +1163,7 @@ export function StoreProvider({ children }) {
       guideVideos,
       promoBanner,
       promoBannerReady,
+      contact,
       monthlyVisitors,
       loading,
       syncError,

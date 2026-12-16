@@ -1,6 +1,12 @@
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
+import {
+  DEFAULT_CONTACT,
+  contactEmailHref,
+  contactPhoneHref,
+  useStore,
+} from "../context/StoreContext";
 import FlowSection from "./FlowSection";
 
 const columns = [
@@ -33,9 +39,6 @@ const columns = [
     ],
   },
 ];
-
-const PHONE = "(00) 1234-5678";
-const EMAIL = "info@eauphoria.com";
 
 const linkClass =
   "font-sans text-xs text-white/75 transition-colors hover:text-[#E0B790] focus-visible:text-[#E0B790] focus-visible:outline-none";
@@ -129,6 +132,9 @@ function FooterLogo() {
 }
 
 function Footer() {
+  const { contact } = useStore();
+  const info = { ...DEFAULT_CONTACT, ...(contact || {}) };
+
   return (
     <FlowSection as="footer" className="bg-black text-white">
       <Newsletter />
@@ -158,26 +164,26 @@ function Footer() {
               <ul className="mt-4 space-y-3">
                 <li>
                   <a
-                    href={`tel:${PHONE.replace(/[^\d+]/g, "")}`}
+                    href={contactPhoneHref(info.phone)}
                     className={`${linkClass} flex items-center gap-2.5`}
                   >
                     <Phone
                       aria-hidden="true"
                       className="size-3.5 shrink-0 text-[#E0B790]"
                     />
-                    {PHONE}
+                    {info.phone}
                   </a>
                 </li>
                 <li>
                   <a
-                    href={`mailto:${EMAIL}`}
+                    href={contactEmailHref(info.email)}
                     className={`${linkClass} flex items-center gap-2.5`}
                   >
                     <Mail
                       aria-hidden="true"
                       className="size-3.5 shrink-0 text-[#E0B790]"
                     />
-                    {EMAIL}
+                    {info.email}
                   </a>
                 </li>
               </ul>

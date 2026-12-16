@@ -13,6 +13,7 @@ import {
   Menu,
   Package,
   Pencil,
+  Phone,
   PieChart,
   Plus,
   RotateCcw,
@@ -36,6 +37,7 @@ import {
 } from "motion/react";
 import { shopCategories, shopStatuses } from "../data/shop";
 import {
+  DEFAULT_CONTACT,
   DEFAULT_PROMO_BANNER,
   DEFAULT_REVIEW_THEMES,
   ORDER_STATUSES,
@@ -1318,6 +1320,7 @@ function Admin() {
     reviews,
     guideVideos,
     promoBanner,
+    contact,
     monthlyVisitors,
     syncError,
     addProduct,
@@ -1340,6 +1343,8 @@ function Admin() {
     deleteGuideVideo,
     updatePromoBanner,
     resetPromoBanner,
+    updateContact,
+    resetContact,
   } = useStore();
 
   const [isAuthed, setIsAuthed] = useState(
@@ -1407,6 +1412,21 @@ function Admin() {
       ...promoBanner,
     });
   }, [promoBanner, bannerSaving]);
+
+  // Contact page view state
+  const [contactForm, setContactForm] = useState(() => ({
+    ...DEFAULT_CONTACT,
+    ...(contact || {}),
+  }));
+  const [contactSaving, setContactSaving] = useState(false);
+
+  useEffect(() => {
+    if (contactSaving || !contact) return;
+    setContactForm({
+      ...DEFAULT_CONTACT,
+      ...contact,
+    });
+  }, [contact, contactSaving]);
 
   // Statistics view state
   const [chartMode, setChartMode] = useState("area");
@@ -1514,6 +1534,7 @@ function Admin() {
     { id: "product", label: "Product", icon: Package },
     { id: "collections", label: "Collections", icon: Sparkles },
     { id: "banner", label: "Banner", icon: ImageIcon },
+    { id: "contact", label: "Contact", icon: Phone },
     { id: "reviews", label: "Reviews", icon: Star },
     { id: "videos", label: "Videos", icon: Film },
     { id: "stock", label: "Shipping", icon: Tag },
@@ -1655,6 +1676,35 @@ function Admin() {
     }
   };
 
+  const handleSaveContact = async (event) => {
+    event.preventDefault();
+    if (!contactForm.email.trim() || !contactForm.phone.trim()) {
+      showToast("Phone and email are required");
+      return;
+    }
+    setContactSaving(true);
+    try {
+      await updateContact(contactForm);
+      showToast("Contact page updated");
+    } catch (err) {
+      showToast(err?.message || "Failed to save contact details");
+    } finally {
+      setContactSaving(false);
+    }
+  };
+
+  const handleResetContact = async () => {
+    setContactSaving(true);
+    try {
+      await resetContact();
+      showToast("Contact details reset to defaults");
+    } catch (err) {
+      showToast(err?.message || "Failed to reset contact details");
+    } finally {
+      setContactSaving(false);
+    }
+  };
+
   const handleAddTimeline = (event, orderId) => {
     event.preventDefault();
     if (!timelineTitle.trim()) return;
@@ -1671,6 +1721,7 @@ function Admin() {
     product: "Product",
     collections: "Collections",
     banner: "Promo Banner",
+    contact: "Contact Us",
     reviews: "Reviews",
     videos: "Guide Videos",
     stock: "Shipping & Fees",
@@ -1683,6 +1734,7 @@ function Admin() {
     product: `${filteredProducts.length} fragrances in catalog`,
     collections: `${collections.length} featured homepage collections`,
     banner: "Edit the Fine Fragrance homepage banner",
+    contact: "Edit Contact page and footer details",
     reviews: `${reviews.length} client reviews on homepage`,
     videos: `${guideVideos.length} videos on the Guide page`,
     stock: `${shippingDestinations.length} delivery zones configured`,
@@ -3370,6 +3422,198 @@ function Admin() {
                       </div>
                     </div>
                   </div>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* CONTACT VIEW */}
+          {activeNav === "contact" && (
+            <div className="mt-7 space-y-5">
+              <p className="max-w-2xl text-xs text-neutral-500">
+                Edit the Contact Us page hero and the phone, hours, and email
+                shown on Contact and in the footer.
+              </p>
+
+              <form
+                onSubmit={handleSaveContact}
+                className="max-w-3xl space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-5"
+              >
+                <label className="block font-sans text-xs text-[#06503A]/80">
+                  Eyebrow
+                  <input
+                    type="text"
+                    value={contactForm.eyebrow}
+                    onChange={(e) =>
+                      setContactForm((current) => ({
+                        ...current,
+                        eyebrow: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    placeholder="The Eauphoria concierge"
+                  />
+                </label>
+
+                <label className="block font-sans text-xs text-[#06503A]/80">
+                  Heading
+                  <textarea
+                    rows={2}
+                    value={contactForm.heading}
+                    onChange={(e) =>
+                      setContactForm((current) => ({
+                        ...current,
+                        heading: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className="block font-sans text-xs text-[#06503A]/80">
+                  Supporting text
+                  <textarea
+                    rows={3}
+                    value={contactForm.subtext}
+                    onChange={(e) =>
+                      setContactForm((current) => ({
+                        ...current,
+                        subtext: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                  />
+                </label>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Phone label
+                    <input
+                      type="text"
+                      value={contactForm.phoneTitle}
+                      onChange={(e) =>
+                        setContactForm((current) => ({
+                          ...current,
+                          phoneTitle: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Phone / WhatsApp number
+                    <input
+                      type="text"
+                      required
+                      value={contactForm.phone}
+                      onChange={(e) =>
+                        setContactForm((current) => ({
+                          ...current,
+                          phone: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                      placeholder="+234..."
+                    />
+                  </label>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Hours label
+                    <input
+                      type="text"
+                      value={contactForm.hoursTitle}
+                      onChange={(e) =>
+                        setContactForm((current) => ({
+                          ...current,
+                          hoursTitle: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Email label
+                    <input
+                      type="text"
+                      value={contactForm.emailTitle}
+                      onChange={(e) =>
+                        setContactForm((current) => ({
+                          ...current,
+                          emailTitle: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Weekday hours
+                    <input
+                      type="text"
+                      value={contactForm.hoursWeekday}
+                      onChange={(e) =>
+                        setContactForm((current) => ({
+                          ...current,
+                          hoursWeekday: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Weekend hours
+                    <input
+                      type="text"
+                      value={contactForm.hoursWeekend}
+                      onChange={(e) =>
+                        setContactForm((current) => ({
+                          ...current,
+                          hoursWeekend: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                </div>
+
+                <label className="block font-sans text-xs text-[#06503A]/80">
+                  Contact email
+                  <input
+                    type="email"
+                    required
+                    value={contactForm.email}
+                    onChange={(e) =>
+                      setContactForm((current) => ({
+                        ...current,
+                        email: e.target.value,
+                      }))
+                    }
+                    className={inputClass}
+                    placeholder="info@eauphoria.com"
+                  />
+                </label>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+                  <button
+                    type="button"
+                    disabled={contactSaving}
+                    onClick={handleResetContact}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-600 transition hover:border-[#06503A]/30 hover:text-[#06503A] disabled:opacity-50"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Reset defaults
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={contactSaving}
+                    className="rounded-full bg-[#06503A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    {contactSaving ? "Saving…" : "Save contact"}
+                  </button>
                 </div>
               </form>
             </div>
