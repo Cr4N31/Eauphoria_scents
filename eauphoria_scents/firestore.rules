@@ -18,7 +18,7 @@ service cloud.firestore {
     match /guideVideos/{id} {
       allow read, write: if true;
     }
-    // Includes settings/shipping and settings/admin (password field)
+    // Includes settings/shipping, settings/admin, settings/promoBanner
     match /settings/{id} {
       allow read, write: if true;
     }

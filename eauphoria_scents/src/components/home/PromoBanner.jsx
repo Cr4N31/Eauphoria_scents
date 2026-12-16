@@ -1,20 +1,14 @@
 import { Link } from "react-router";
-// Hardcode your assets here. Use a transparent PNG/WebP for the bottle.
-import bottleImage from "/assets/img/transparent_asset.png";
-import backgroundImage from "/assets/img/background.avif";
-
-const TAGLINE = "Fine Fragrance Collection";
-const HEADING = "Contemporary fragrances designed for everyday elegance";
-const DESCRIPTION =
-  "A curated range of premium fine fragrances, crafted for those who appreciate modern perfumery with a refined, long-lasting character.";
-const CTA_LABEL = "Shop now";
-const CTA_HREF = "/shop";
+import { DEFAULT_PROMO_BANNER, useStore } from "../../context/StoreContext";
 
 // Irregular edge for the brush-stroke tagline background.
 const BRUSH_SHAPE =
   "[clip-path:polygon(0%_20%,3%_5%,10%_12%,20%_0%,35%_8%,50%_2%,65%_10%,80%_0%,92%_8%,100%_18%,97%_45%,100%_70%,94%_100%,80%_90%,65%_100%,50%_92%,35%_100%,20%_90%,8%_100%,2%_80%,5%_55%)]";
 
 function PromoBanner() {
+  const { promoBanner } = useStore();
+  const banner = { ...DEFAULT_PROMO_BANNER, ...(promoBanner || {}) };
+
   return (
     <section
       aria-labelledby="promo-banner-heading"
@@ -22,7 +16,7 @@ function PromoBanner() {
     >
       <div className="relative isolate mx-auto max-w-6xl overflow-hidden bg-[#f1e3d3]">
         <img
-          src={backgroundImage}
+          src={banner.backgroundImage}
           alt=""
           loading="lazy"
           className="absolute inset-0 -z-10 size-full object-cover"
@@ -36,7 +30,7 @@ function PromoBanner() {
                 className={`absolute inset-0 bg-[#06503A] ${BRUSH_SHAPE}`}
               />
               <span className="relative font-script text-xl text-white sm:text-2xl">
-                {TAGLINE}
+                {banner.tagline}
               </span>
             </span>
 
@@ -44,25 +38,25 @@ function PromoBanner() {
               id="promo-banner-heading"
               className="mt-5 text-balance font-heading text-3xl uppercase leading-[1.1] text-[#06503A] sm:text-4xl"
             >
-              {HEADING}
+              {banner.heading}
             </h2>
 
             <p className="mt-4 max-w-md font-sans text-sm leading-relaxed text-neutral-700">
-              {DESCRIPTION}
+              {banner.description}
             </p>
 
             <Link
-              to={CTA_HREF}
+              to={banner.ctaHref || "/shop"}
               className="mt-7 inline-block border border-[#06503A] px-8 py-3 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-[#06503A] transition hover:bg-[#06503A] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06503A]"
             >
-              {CTA_LABEL}
+              {banner.ctaLabel}
             </Link>
           </div>
 
           <div className="flex justify-center lg:justify-end">
             <img
-              src={bottleImage}
-              alt="Amber fragrance bottle"
+              src={banner.bottleImage}
+              alt={banner.bottleAlt || "Fragrance bottle"}
               loading="lazy"
               className="max-h-64 w-auto rotate-[20deg] object-contain drop-shadow-[0_25px_30px_rgba(60,30,10,0.35)] sm:max-h-80 lg:max-h-[22rem]"
             />

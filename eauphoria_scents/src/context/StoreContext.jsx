@@ -75,6 +75,18 @@ export const DEFAULT_SHIPPING_DESTINATIONS = [
   { name: "Other states", fee: 5000 },
 ];
 
+export const DEFAULT_PROMO_BANNER = {
+  tagline: "Fine Fragrance Collection",
+  heading: "Contemporary fragrances designed for everyday elegance",
+  description:
+    "A curated range of premium fine fragrances, crafted for those who appreciate modern perfumery with a refined, long-lasting character.",
+  ctaLabel: "Shop now",
+  ctaHref: "/shop",
+  bottleImage: "/assets/img/transparent_asset.png",
+  backgroundImage: "/assets/img/background.avif",
+  bottleAlt: "Eauphoria fragrance bottle",
+};
+
 export const DEFAULT_REVIEW_THEMES = [
   {
     label: "Warm Sand",
@@ -245,6 +257,7 @@ export function StoreProvider({ children }) {
   const [collections, setCollections] = useState(defaultCollections);
   const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const [guideVideos, setGuideVideos] = useState([]);
+  const [promoBanner, setPromoBanner] = useState(DEFAULT_PROMO_BANNER);
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -257,6 +270,7 @@ export function StoreProvider({ children }) {
   const collectionsRef = useRef(collections);
   const reviewsRef = useRef(reviews);
   const guideVideosRef = useRef(guideVideos);
+  const promoBannerRef = useRef(promoBanner);
 
   useEffect(() => {
     productsRef.current = products;
@@ -276,6 +290,9 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     guideVideosRef.current = guideVideos;
   }, [guideVideos]);
+  useEffect(() => {
+    promoBannerRef.current = promoBanner;
+  }, [promoBanner]);
 
   // One-time initial seed of catalog/collections/shipping into Firestore if empty,
   // plus real-time listeners for all collections.
@@ -284,6 +301,7 @@ export function StoreProvider({ children }) {
     const year = new Date().getFullYear();
     const visitorsDocRef = doc(db, "analytics", `visitors-${year}`);
     const shippingDocRef = doc(db, "settings", "shipping");
+    const promoBannerDocRef = doc(db, "settings", "promoBanner");
     const initMetaRef = doc(db, "meta", "storeInit");
 
     const handleSnapshotError = (err) => {
@@ -354,6 +372,14 @@ export function StoreProvider({ children }) {
             await batch.commit();
           }
           updates.reviewsSeeded = true;
+        }
+
+        if (!meta.promoBannerSeeded) {
+          const promoSnap = await getDoc(promoBannerDocRef);
+          if (!promoSnap.exists()) {
+            await setDoc(promoBannerDocRef, DEFAULT_PROMO_BANNER);
+          }
+          updates.promoBannerSeeded = true;
         }
 
         if (Object.keys(updates).length > 0) {
@@ -454,6 +480,38 @@ export function StoreProvider({ children }) {
       handleSnapshotError,
     );
 
+    const unsubPromoBanner = onSnapshot(
+      promoBannerDocRef,
+      (snapshot) => {
+        if (!active) return;
+        if (!snapshot.exists()) {
+          setPromoBanner(DEFAULT_PROMO_BANNER);
+          return;
+        }
+        const data = snapshot.data() || {};
+        setPromoBanner({
+          ...DEFAULT_PROMO_BANNER,
+          ...data,
+          tagline: String(data.tagline || DEFAULT_PROMO_BANNER.tagline),
+          heading: String(data.heading || DEFAULT_PROMO_BANNER.heading),
+          description: String(
+            data.description || DEFAULT_PROMO_BANNER.description,
+          ),
+          ctaLabel: String(data.ctaLabel || DEFAULT_PROMO_BANNER.ctaLabel),
+          ctaHref: String(data.ctaHref || DEFAULT_PROMO_BANNER.ctaHref),
+          bottleImage: String(
+            data.bottleImage || DEFAULT_PROMO_BANNER.bottleImage,
+          ),
+          backgroundImage: String(
+            data.backgroundImage || DEFAULT_PROMO_BANNER.backgroundImage,
+          ),
+          bottleAlt: String(data.bottleAlt || DEFAULT_PROMO_BANNER.bottleAlt),
+        });
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
+
     const unsubVisitors = onSnapshot(
       visitorsDocRef,
       (snapshot) => {
@@ -477,6 +535,7 @@ export function StoreProvider({ children }) {
       unsubReviews();
       unsubGuideVideos();
       unsubShipping();
+      unsubPromoBanner();
       unsubVisitors();
     };
   }, []);
@@ -489,6 +548,7 @@ export function StoreProvider({ children }) {
       collections,
       reviews,
       guideVideos,
+      promoBanner,
       monthlyVisitors,
       loading,
       syncError,
@@ -920,6 +980,41 @@ export function StoreProvider({ children }) {
         }
         await deleteDoc(doc(db, "guideVideos", id));
       },
+      async updatePromoBanner(updates) {
+        const current = promoBannerRef.current || DEFAULT_PROMO_BANNER;
+        const next = {
+          tagline:
+            String(updates.tagline ?? current.tagline).trim() ||
+            DEFAULT_PROMO_BANNER.tagline,
+          heading:
+            String(updates.heading ?? current.heading).trim() ||
+            DEFAULT_PROMO_BANNER.heading,
+          description:
+            String(updates.description ?? current.description).trim() ||
+            DEFAULT_PROMO_BANNER.description,
+          ctaLabel:
+            String(updates.ctaLabel ?? current.ctaLabel).trim() ||
+            DEFAULT_PROMO_BANNER.ctaLabel,
+          ctaHref:
+            String(updates.ctaHref ?? current.ctaHref).trim() ||
+            DEFAULT_PROMO_BANNER.ctaHref,
+          bottleImage:
+            String(updates.bottleImage ?? current.bottleImage).trim() ||
+            DEFAULT_PROMO_BANNER.bottleImage,
+          backgroundImage:
+            String(updates.backgroundImage ?? current.backgroundImage).trim() ||
+            DEFAULT_PROMO_BANNER.backgroundImage,
+          bottleAlt:
+            String(updates.bottleAlt ?? current.bottleAlt).trim() ||
+            DEFAULT_PROMO_BANNER.bottleAlt,
+        };
+        await setDoc(doc(db, "settings", "promoBanner"), next, { merge: true });
+        return next;
+      },
+      async resetPromoBanner() {
+        await setDoc(doc(db, "settings", "promoBanner"), DEFAULT_PROMO_BANNER);
+        return DEFAULT_PROMO_BANNER;
+      },
     }),
     [
       products,
@@ -928,6 +1023,7 @@ export function StoreProvider({ children }) {
       collections,
       reviews,
       guideVideos,
+      promoBanner,
       monthlyVisitors,
       loading,
       syncError,

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Calendar,
@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ChevronUp,
   Film,
+  Image as ImageIcon,
   LayoutGrid,
   Menu,
   Package,
@@ -35,6 +36,7 @@ import {
 } from "motion/react";
 import { shopCategories, shopStatuses } from "../data/shop";
 import {
+  DEFAULT_PROMO_BANNER,
   DEFAULT_REVIEW_THEMES,
   ORDER_STATUSES,
   useStore,
@@ -1302,6 +1304,7 @@ function Admin() {
     collections,
     reviews,
     guideVideos,
+    promoBanner,
     monthlyVisitors,
     syncError,
     addProduct,
@@ -1322,6 +1325,8 @@ function Admin() {
     addGuideVideo,
     updateGuideVideo,
     deleteGuideVideo,
+    updatePromoBanner,
+    resetPromoBanner,
   } = useStore();
 
   const [isAuthed, setIsAuthed] = useState(
@@ -1372,6 +1377,23 @@ function Admin() {
   // Guide videos view state
   const [guideVideoModalOpen, setGuideVideoModalOpen] = useState(false);
   const [editingGuideVideo, setEditingGuideVideo] = useState(null);
+
+  // Promo banner view state
+  const [bannerForm, setBannerForm] = useState(() => ({
+    ...DEFAULT_PROMO_BANNER,
+    ...(promoBanner || {}),
+  }));
+  const [bannerSaving, setBannerSaving] = useState(false);
+  const [bottleUploadName, setBottleUploadName] = useState("");
+  const [backgroundUploadName, setBackgroundUploadName] = useState("");
+
+  useEffect(() => {
+    if (bannerSaving) return;
+    setBannerForm({
+      ...DEFAULT_PROMO_BANNER,
+      ...(promoBanner || {}),
+    });
+  }, [promoBanner, bannerSaving]);
 
   // Statistics view state
   const [chartMode, setChartMode] = useState("area");
@@ -1478,6 +1500,7 @@ function Admin() {
     { id: "statistic", label: "Statistic", icon: PieChart },
     { id: "product", label: "Product", icon: Package },
     { id: "collections", label: "Collections", icon: Sparkles },
+    { id: "banner", label: "Banner", icon: ImageIcon },
     { id: "reviews", label: "Reviews", icon: Star },
     { id: "videos", label: "Videos", icon: Film },
     { id: "stock", label: "Shipping", icon: Tag },
@@ -1555,6 +1578,52 @@ function Admin() {
     setEditingGuideVideo(null);
   };
 
+  const handleBannerImageUpload = async (event, field) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const maxDimension = field === "backgroundImage" ? 1600 : 900;
+      const compressed = await compressImageFile(file, maxDimension, 0.84);
+      if (!compressed) return;
+      setBannerForm((current) => ({ ...current, [field]: compressed }));
+      if (field === "bottleImage") setBottleUploadName(file.name);
+      else setBackgroundUploadName(file.name);
+    } catch {
+      showToast("Could not read that image file");
+    }
+  };
+
+  const handleSavePromoBanner = async (event) => {
+    event.preventDefault();
+    if (!bannerForm.heading.trim()) {
+      showToast("Banner heading is required");
+      return;
+    }
+    setBannerSaving(true);
+    try {
+      await updatePromoBanner(bannerForm);
+      showToast("Homepage banner updated");
+    } catch (err) {
+      showToast(err?.message || "Failed to save banner");
+    } finally {
+      setBannerSaving(false);
+    }
+  };
+
+  const handleResetPromoBanner = async () => {
+    setBannerSaving(true);
+    try {
+      await resetPromoBanner();
+      setBottleUploadName("");
+      setBackgroundUploadName("");
+      showToast("Banner reset to defaults");
+    } catch (err) {
+      showToast(err?.message || "Failed to reset banner");
+    } finally {
+      setBannerSaving(false);
+    }
+  };
+
   const handleAddTimeline = (event, orderId) => {
     event.preventDefault();
     if (!timelineTitle.trim()) return;
@@ -1570,6 +1639,7 @@ function Admin() {
     statistic: "Statistic",
     product: "Product",
     collections: "Collections",
+    banner: "Promo Banner",
     reviews: "Reviews",
     videos: "Guide Videos",
     stock: "Shipping & Fees",
@@ -1581,6 +1651,7 @@ function Admin() {
     statistic: `${formatNaira(metrics.totalRevenue)} total revenue`,
     product: `${filteredProducts.length} fragrances in catalog`,
     collections: `${collections.length} featured homepage collections`,
+    banner: "Edit the Fine Fragrance homepage banner",
     reviews: `${reviews.length} client reviews on homepage`,
     videos: `${guideVideos.length} videos on the Guide page`,
     stock: `${shippingDestinations.length} delivery zones configured`,
@@ -3021,6 +3092,237 @@ function Admin() {
                   </article>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* PROMO BANNER VIEW */}
+          {activeNav === "banner" && (
+            <div className="mt-7 space-y-5">
+              <p className="max-w-2xl text-xs text-neutral-500">
+                Edit every part of the Fine Fragrance homepage banner: tagline,
+                heading, description, button, bottle image, and background.
+              </p>
+
+              <form
+                onSubmit={handleSavePromoBanner}
+                className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]"
+              >
+                <div className="space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-5">
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Tagline
+                    <input
+                      type="text"
+                      value={bannerForm.tagline}
+                      onChange={(e) =>
+                        setBannerForm((current) => ({
+                          ...current,
+                          tagline: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                      placeholder="Fine Fragrance Collection"
+                    />
+                  </label>
+
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Heading
+                    <textarea
+                      rows={3}
+                      required
+                      value={bannerForm.heading}
+                      onChange={(e) =>
+                        setBannerForm((current) => ({
+                          ...current,
+                          heading: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                      placeholder="Contemporary fragrances designed for everyday elegance"
+                    />
+                  </label>
+
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Description
+                    <textarea
+                      rows={4}
+                      value={bannerForm.description}
+                      onChange={(e) =>
+                        setBannerForm((current) => ({
+                          ...current,
+                          description: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Button label
+                      <input
+                        type="text"
+                        value={bannerForm.ctaLabel}
+                        onChange={(e) =>
+                          setBannerForm((current) => ({
+                            ...current,
+                            ctaLabel: e.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                        placeholder="Shop now"
+                      />
+                    </label>
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Button link
+                      <input
+                        type="text"
+                        value={bannerForm.ctaHref}
+                        onChange={(e) =>
+                          setBannerForm((current) => ({
+                            ...current,
+                            ctaHref: e.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                        placeholder="/shop"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block font-sans text-xs text-[#06503A]/80">
+                    Bottle image alt text
+                    <input
+                      type="text"
+                      value={bannerForm.bottleAlt}
+                      onChange={(e) =>
+                        setBannerForm((current) => ({
+                          ...current,
+                          bottleAlt: e.target.value,
+                        }))
+                      }
+                      className={inputClass}
+                      placeholder="Eauphoria fragrance bottle"
+                    />
+                  </label>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-dashed border-[#06503A]/20 bg-[#F9F6ED]/50 p-4">
+                      <p className="text-xs font-semibold text-[#06503A]">
+                        Bottle image
+                      </p>
+                      <p className="mt-1 truncate text-[11px] text-[#06503A]/55">
+                        {bottleUploadName || "PNG / WebP with transparent background"}
+                      </p>
+                      {bannerForm.bottleImage ? (
+                        <img
+                          src={bannerForm.bottleImage}
+                          alt=""
+                          className="mt-3 mx-auto max-h-28 object-contain"
+                        />
+                      ) : null}
+                      <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#06503A] px-3.5 py-2 text-[11px] font-semibold text-white">
+                        <Upload className="size-3.5" />
+                        Upload bottle
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleBannerImageUpload(e, "bottleImage")
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    <div className="rounded-2xl border border-dashed border-[#06503A]/20 bg-[#F9F6ED]/50 p-4">
+                      <p className="text-xs font-semibold text-[#06503A]">
+                        Background image
+                      </p>
+                      <p className="mt-1 truncate text-[11px] text-[#06503A]/55">
+                        {backgroundUploadName || "Wide banner background"}
+                      </p>
+                      {bannerForm.backgroundImage ? (
+                        <img
+                          src={bannerForm.backgroundImage}
+                          alt=""
+                          className="mt-3 h-20 w-full rounded-lg object-cover"
+                        />
+                      ) : null}
+                      <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#06503A] px-3.5 py-2 text-[11px] font-semibold text-white">
+                        <Upload className="size-3.5" />
+                        Upload background
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleBannerImageUpload(e, "backgroundImage")
+                          }
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+                    <button
+                      type="button"
+                      disabled={bannerSaving}
+                      onClick={handleResetPromoBanner}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-600 transition hover:border-[#06503A]/30 hover:text-[#06503A] disabled:opacity-50"
+                    >
+                      <RotateCcw className="size-3.5" />
+                      Reset defaults
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={bannerSaving}
+                      className="rounded-full bg-[#06503A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {bannerSaving ? "Saving…" : "Save banner"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-[#f1e3d3] shadow-[0_6px_20px_-14px_rgba(0,0,0,0.12)]">
+                  <p className="border-b border-[#06503A]/10 bg-white/70 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                    Live preview
+                  </p>
+                  <div className="relative isolate min-h-[22rem] overflow-hidden">
+                    {bannerForm.backgroundImage ? (
+                      <img
+                        src={bannerForm.backgroundImage}
+                        alt=""
+                        className="absolute inset-0 -z-10 size-full object-cover"
+                      />
+                    ) : null}
+                    <div className="grid gap-5 p-6 lg:grid-cols-2 lg:items-center">
+                      <div>
+                        <span className="inline-block rounded-sm bg-[#06503A] px-3 py-1.5 font-script text-lg text-white">
+                          {bannerForm.tagline || "Tagline"}
+                        </span>
+                        <h3 className="mt-4 font-heading text-2xl uppercase leading-tight text-[#06503A]">
+                          {bannerForm.heading || "Heading"}
+                        </h3>
+                        <p className="mt-3 text-xs leading-relaxed text-neutral-700">
+                          {bannerForm.description || "Description"}
+                        </p>
+                        <span className="mt-5 inline-block border border-[#06503A] px-5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#06503A]">
+                          {bannerForm.ctaLabel || "Shop now"}
+                        </span>
+                      </div>
+                      <div className="flex justify-center">
+                        {bannerForm.bottleImage ? (
+                          <img
+                            src={bannerForm.bottleImage}
+                            alt=""
+                            className="max-h-48 rotate-[16deg] object-contain"
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </form>
             </div>
           )}
 
