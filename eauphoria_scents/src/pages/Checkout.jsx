@@ -1,57 +1,13 @@
 import { useState } from "react";
-import { ArrowLeft, Banknote, CheckCircle2, CreditCard, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Wallet } from "lucide-react";
 import { Link } from "react-router";
-import { siGooglepay, siPaypal } from "simple-icons";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
 import CustomSelect from "../shared/CustomSelect";
 import FlowSection from "../shared/FlowSection";
 
-const paymentMethods = [
-  { id: "paypal", label: "PayPal" },
-  { id: "mastercard", label: "Mastercard" },
-  { id: "google-pay", label: "Google Pay" },
-  { id: "cash", label: "Cash on delivery" },
-];
-
 const formatPrice = (price) =>
   `₦${price.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-function PaymentMark({ method }) {
-  if (method === "mastercard") {
-    return (
-      <span aria-hidden="true" className="flex items-center">
-        <span className="size-3 rounded-full bg-[#eb001b]" />
-        <span className="-ml-1.5 size-3 rounded-full bg-[#f79e1b]/90" />
-      </span>
-    );
-  }
-  if (method === "google-pay") {
-    return (
-      <svg
-        aria-hidden="true"
-        className="size-4"
-        viewBox="0 0 24 24"
-        fill={`#${siGooglepay.hex}`}
-      >
-        <path d={siGooglepay.path} />
-      </svg>
-    );
-  }
-  if (method === "paypal") {
-    return (
-      <svg
-        aria-hidden="true"
-        className="size-4"
-        viewBox="0 0 24 24"
-        fill={`#${siPaypal.hex}`}
-      >
-        <path d={siPaypal.path} />
-      </svg>
-    );
-  }
-  return <Banknote aria-hidden="true" className="size-4 text-[#06503A]" />;
-}
 
 function Checkout() {
   const { items, count, clearCart } = useCart();
@@ -60,7 +16,6 @@ function Checkout() {
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const [paymentMethod, setPaymentMethod] = useState("cash");
   const [destinationName, setDestinationName] = useState(
     () => destinations[0]?.name ?? "Lagos State",
   );
@@ -68,7 +23,6 @@ function Checkout() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [cardAdded, setCardAdded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
   const [notice, setNotice] = useState("");
@@ -77,13 +31,6 @@ function Checkout() {
     destinations.find((item) => item.name === destinationName) ??
     destinations[0] ?? { name: "Lagos State", fee: 0 };
   const total = subtotal + destination.fee;
-
-  const handleAddCard = (event) => {
-    event.preventDefault();
-    setCardAdded(true);
-    setPaymentMethod("card");
-    setNotice("");
-  };
 
   const handleConfirm = async () => {
     if (!recipient.trim()) {
@@ -100,12 +47,6 @@ function Checkout() {
       return;
     }
 
-    const paymentLabel =
-      paymentMethod === "card"
-        ? "Card"
-        : (paymentMethods.find((m) => m.id === paymentMethod)?.label ??
-          "Cash on delivery");
-
     setSubmitting(true);
     setNotice("");
     try {
@@ -116,7 +57,7 @@ function Checkout() {
         deliveryAddress,
         destinationName: destination.name,
         shippingFee: destination.fee,
-        paymentMethod: paymentLabel,
+        paymentMethod: "Cash on delivery",
         items,
         discount: 0,
       });
@@ -329,125 +270,6 @@ function Checkout() {
                 />
               </div>
             </div>
-
-            <fieldset className="mt-6">
-              <legend className="font-serif text-2xl font-normal">
-                Select payment method
-              </legend>
-              <div className="mt-5 space-y-2.5">
-                {paymentMethods.map((method) => (
-                  <label
-                    key={method.id}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3.5 transition ${
-                      paymentMethod === method.id
-                        ? "border-[#06503A]/70 bg-[#202020]"
-                        : "border-white/5 bg-[#202020]/70 hover:border-white/15"
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 text-sm">
-                      <PaymentMark method={method.id} />
-                      {method.label}
-                    </span>
-                    <input
-                      type="radio"
-                      name="payment-method"
-                      value={method.id}
-                      checked={paymentMethod === method.id}
-                      onChange={() => {
-                        setPaymentMethod(method.id);
-                        setNotice("");
-                      }}
-                      className="size-4 accent-[#06503A]"
-                    />
-                  </label>
-                ))}
-                {cardAdded && (
-                  <div className="flex items-center justify-between rounded-xl border border-[#06503A]/70 bg-[#202020] px-4 py-3.5 text-sm">
-                    <span className="flex items-center gap-3">
-                      <CreditCard className="size-4 text-[#E0B790]" />
-                      New card for this checkout
-                    </span>
-                    <span className="text-xs text-[#E0B790]">Selected</span>
-                  </div>
-                )}
-              </div>
-            </fieldset>
-
-            <form
-              onSubmit={handleAddCard}
-              className="mt-7 border-t border-white/10 pt-6"
-            >
-              <h2 className="flex items-center gap-2 font-serif text-xl font-normal">
-                <CreditCard className="size-4 text-[#E0B790]" />
-                Add new card
-              </h2>
-              <p className="mt-1 text-[11px] leading-relaxed text-white/45">
-                Card numbers are never stored in the database.
-              </p>
-              <div className="mt-5 space-y-4">
-                <label className="block text-xs text-white/75">
-                  Card holder name <span className="text-[#E0B790]">*</span>
-                  <input
-                    type="text"
-                    name="cardholder"
-                    autoComplete="cc-name"
-                    required
-                    placeholder="Enter name"
-                    className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
-                  />
-                </label>
-                <label className="block text-xs text-white/75">
-                  Card number <span className="text-[#E0B790]">*</span>
-                  <input
-                    type="text"
-                    name="card-number"
-                    inputMode="numeric"
-                    autoComplete="cc-number"
-                    maxLength={23}
-                    pattern="[0-9 ]{12,23}"
-                    required
-                    placeholder="Card number"
-                    className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
-                  />
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block text-xs text-white/75">
-                    Expiry date <span className="text-[#E0B790]">*</span>
-                    <input
-                      type="text"
-                      name="expiry"
-                      autoComplete="cc-exp"
-                      inputMode="numeric"
-                      maxLength={5}
-                      pattern="(0[1-9]|1[0-2])\/[0-9]{2}"
-                      required
-                      placeholder="MM/YY"
-                      className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
-                    />
-                  </label>
-                  <label className="block text-xs text-white/75">
-                    CVV <span className="text-[#E0B790]">*</span>
-                    <input
-                      type="password"
-                      name="cvv"
-                      autoComplete="cc-csc"
-                      inputMode="numeric"
-                      maxLength={4}
-                      pattern="[0-9]{3,4}"
-                      required
-                      placeholder="Code"
-                      className="mt-2 w-full rounded-xl border border-white/5 bg-[#202020] px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-[#E0B790]/60 focus:outline-none"
-                    />
-                  </label>
-                </div>
-              </div>
-              <button
-                type="submit"
-                className="mt-5 rounded-full bg-[#06503A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
-              >
-                {cardAdded ? "Update card selection" : "Use this card"}
-              </button>
-            </form>
           </FlowSection>
 
           <FlowSection
