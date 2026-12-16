@@ -1401,10 +1401,10 @@ function Admin() {
   const [backgroundUploadName, setBackgroundUploadName] = useState("");
 
   useEffect(() => {
-    if (bannerSaving) return;
+    if (bannerSaving || !promoBanner) return;
     setBannerForm({
       ...DEFAULT_PROMO_BANNER,
-      ...(promoBanner || {}),
+      ...promoBanner,
     });
   }, [promoBanner, bannerSaving]);
 

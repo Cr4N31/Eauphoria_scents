@@ -89,6 +89,49 @@ export const DEFAULT_PROMO_BANNER = {
   bottleAlt: "Eauphoria fragrance bottle",
 };
 
+const PROMO_BANNER_CACHE_KEY = "eauphoria-promo-banner-v1";
+
+function normalizePromoBanner(data = {}) {
+  return {
+    tagline: String(data.tagline || DEFAULT_PROMO_BANNER.tagline),
+    taglineBg: String(data.taglineBg || DEFAULT_PROMO_BANNER.taglineBg),
+    taglineText: String(data.taglineText || DEFAULT_PROMO_BANNER.taglineText),
+    heading: String(data.heading || DEFAULT_PROMO_BANNER.heading),
+    description: String(data.description || DEFAULT_PROMO_BANNER.description),
+    ctaLabel: String(data.ctaLabel || DEFAULT_PROMO_BANNER.ctaLabel),
+    ctaHref: String(data.ctaHref || DEFAULT_PROMO_BANNER.ctaHref),
+    // Keep empty when unset — never inject demo media over saved banners.
+    bottleImage: String(data.bottleImage || ""),
+    backgroundImage: String(data.backgroundImage || ""),
+    bottleAlt: String(data.bottleAlt || DEFAULT_PROMO_BANNER.bottleAlt),
+  };
+}
+
+function readPromoBannerCache() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PROMO_BANNER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return normalizePromoBanner(parsed);
+  } catch {
+    return null;
+  }
+}
+
+function writePromoBannerCache(banner) {
+  if (typeof window === "undefined" || !banner) return;
+  try {
+    window.localStorage.setItem(
+      PROMO_BANNER_CACHE_KEY,
+      JSON.stringify(normalizePromoBanner(banner)),
+    );
+  } catch {
+    // Ignore quota errors (large base64 images may not fit).
+  }
+}
+
 export const DEFAULT_REVIEW_THEMES = [
   {
     label: "Warm Sand",
@@ -259,7 +302,10 @@ export function StoreProvider({ children }) {
   const [collections, setCollections] = useState(defaultCollections);
   const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const [guideVideos, setGuideVideos] = useState([]);
-  const [promoBanner, setPromoBanner] = useState(DEFAULT_PROMO_BANNER);
+  const [promoBanner, setPromoBanner] = useState(() => readPromoBannerCache());
+  const [promoBannerReady, setPromoBannerReady] = useState(
+    () => Boolean(readPromoBannerCache()),
+  );
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -379,7 +425,12 @@ export function StoreProvider({ children }) {
         if (!meta.promoBannerSeeded) {
           const promoSnap = await getDoc(promoBannerDocRef);
           if (!promoSnap.exists()) {
-            await setDoc(promoBannerDocRef, DEFAULT_PROMO_BANNER);
+            // Seed structure only — no demo bottle/background that can flash later.
+            await setDoc(promoBannerDocRef, {
+              ...DEFAULT_PROMO_BANNER,
+              bottleImage: "",
+              backgroundImage: "",
+            });
           }
           updates.promoBannerSeeded = true;
         }
@@ -487,35 +538,23 @@ export function StoreProvider({ children }) {
       (snapshot) => {
         if (!active) return;
         if (!snapshot.exists()) {
-          setPromoBanner(DEFAULT_PROMO_BANNER);
+          // Wait for seed/admin write — never paint demo content here.
           return;
         }
-        const data = snapshot.data() || {};
-        setPromoBanner({
-          ...DEFAULT_PROMO_BANNER,
-          ...data,
-          tagline: String(data.tagline || DEFAULT_PROMO_BANNER.tagline),
-          taglineBg: String(data.taglineBg || DEFAULT_PROMO_BANNER.taglineBg),
-          taglineText: String(
-            data.taglineText || DEFAULT_PROMO_BANNER.taglineText,
-          ),
-          heading: String(data.heading || DEFAULT_PROMO_BANNER.heading),
-          description: String(
-            data.description || DEFAULT_PROMO_BANNER.description,
-          ),
-          ctaLabel: String(data.ctaLabel || DEFAULT_PROMO_BANNER.ctaLabel),
-          ctaHref: String(data.ctaHref || DEFAULT_PROMO_BANNER.ctaHref),
-          bottleImage: String(
-            data.bottleImage || DEFAULT_PROMO_BANNER.bottleImage,
-          ),
-          backgroundImage: String(
-            data.backgroundImage || DEFAULT_PROMO_BANNER.backgroundImage,
-          ),
-          bottleAlt: String(data.bottleAlt || DEFAULT_PROMO_BANNER.bottleAlt),
-        });
+        const next = normalizePromoBanner(snapshot.data() || {});
+        setPromoBanner(next);
+        setPromoBannerReady(true);
+        writePromoBannerCache(next);
         setSyncError("");
       },
-      handleSnapshotError,
+      (err) => {
+        if (!active) return;
+        // Keep cache if we have it; otherwise stay on placeholder.
+        if (!promoBannerRef.current) {
+          setPromoBannerReady(false);
+        }
+        handleSnapshotError(err);
+      },
     );
 
     const unsubVisitors = onSnapshot(
@@ -555,6 +594,7 @@ export function StoreProvider({ children }) {
       reviews,
       guideVideos,
       promoBanner,
+      promoBannerReady,
       monthlyVisitors,
       loading,
       syncError,
@@ -1021,11 +1061,18 @@ export function StoreProvider({ children }) {
             DEFAULT_PROMO_BANNER.bottleAlt,
         };
         await setDoc(doc(db, "settings", "promoBanner"), next, { merge: true });
+        writePromoBannerCache(next);
         return next;
       },
       async resetPromoBanner() {
-        await setDoc(doc(db, "settings", "promoBanner"), DEFAULT_PROMO_BANNER);
-        return DEFAULT_PROMO_BANNER;
+        const next = {
+          ...DEFAULT_PROMO_BANNER,
+          bottleImage: "",
+          backgroundImage: "",
+        };
+        await setDoc(doc(db, "settings", "promoBanner"), next);
+        writePromoBannerCache(next);
+        return next;
       },
     }),
     [
@@ -1036,6 +1083,7 @@ export function StoreProvider({ children }) {
       reviews,
       guideVideos,
       promoBanner,
+      promoBannerReady,
       monthlyVisitors,
       loading,
       syncError,

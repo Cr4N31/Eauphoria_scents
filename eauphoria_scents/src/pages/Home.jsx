@@ -28,7 +28,7 @@ function Home() {
       <FlowSection delay={0.16}>
         <FeaturedProducts />
       </FlowSection>
-      <FlowSection delay={0.2}>
+      <FlowSection delay={0.2} once>
         <PromoBanner />
       </FlowSection>
       <FlowSection delay={0.24}>
