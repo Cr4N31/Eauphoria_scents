@@ -393,7 +393,12 @@ const COLLECTION_COLOR_PRESETS = [
   { label: "Lavender", background: "#ebe6f4", accent: "#6b5496", ink: "#312646" },
 ];
 
-function compressImageFile(file, maxDimension = 900, quality = 0.82) {
+function compressImageFile(
+  file,
+  maxDimension = 900,
+  quality = 0.82,
+  { mimeType = "image/jpeg" } = {},
+) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Failed to read file"));
@@ -413,9 +418,17 @@ function compressImageFile(file, maxDimension = 900, quality = 0.82) {
           resolve(dataUrl);
           return;
         }
+        // Keep alpha for PNG bottle cutouts; JPEG would fill a solid background.
+        if (mimeType === "image/png") {
+          ctx.clearRect(0, 0, width, height);
+        }
         ctx.drawImage(img, 0, 0, width, height);
         try {
-          resolve(canvas.toDataURL("image/jpeg", quality));
+          resolve(
+            mimeType === "image/png"
+              ? canvas.toDataURL("image/png")
+              : canvas.toDataURL("image/jpeg", quality),
+          );
         } catch {
           resolve(dataUrl);
         }
@@ -1583,7 +1596,10 @@ function Admin() {
     if (!file) return;
     try {
       const maxDimension = field === "backgroundImage" ? 1600 : 900;
-      const compressed = await compressImageFile(file, maxDimension, 0.84);
+      const compressed = await compressImageFile(file, maxDimension, 0.84, {
+        // Bottle must stay transparent (no white box behind it).
+        mimeType: field === "bottleImage" ? "image/png" : "image/jpeg",
+      });
       if (!compressed) return;
       setBannerForm((current) => ({ ...current, [field]: compressed }));
       if (field === "bottleImage") setBottleUploadName(file.name);
@@ -1601,7 +1617,14 @@ function Admin() {
     }
     setBannerSaving(true);
     try {
-      await updatePromoBanner(bannerForm);
+      await updatePromoBanner({
+        ...bannerForm,
+        ctaLabel:
+          promoBanner?.ctaLabel || DEFAULT_PROMO_BANNER.ctaLabel,
+        ctaHref: promoBanner?.ctaHref || DEFAULT_PROMO_BANNER.ctaHref,
+        bottleAlt:
+          promoBanner?.bottleAlt || DEFAULT_PROMO_BANNER.bottleAlt,
+      });
       showToast("Homepage banner updated");
     } catch (err) {
       showToast(err?.message || "Failed to save banner");
@@ -3099,8 +3122,8 @@ function Admin() {
           {activeNav === "banner" && (
             <div className="mt-7 space-y-5">
               <p className="max-w-2xl text-xs text-neutral-500">
-                Edit every part of the Fine Fragrance homepage banner: tagline,
-                heading, description, button, bottle image, and background.
+                Edit the Fine Fragrance homepage banner: tagline, heading,
+                description, bottle image, and background.
               </p>
 
               <form
@@ -3157,61 +3180,13 @@ function Admin() {
                   </label>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block font-sans text-xs text-[#06503A]/80">
-                      Button label
-                      <input
-                        type="text"
-                        value={bannerForm.ctaLabel}
-                        onChange={(e) =>
-                          setBannerForm((current) => ({
-                            ...current,
-                            ctaLabel: e.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                        placeholder="Shop now"
-                      />
-                    </label>
-                    <label className="block font-sans text-xs text-[#06503A]/80">
-                      Button link
-                      <input
-                        type="text"
-                        value={bannerForm.ctaHref}
-                        onChange={(e) =>
-                          setBannerForm((current) => ({
-                            ...current,
-                            ctaHref: e.target.value,
-                          }))
-                        }
-                        className={inputClass}
-                        placeholder="/shop"
-                      />
-                    </label>
-                  </div>
-
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Bottle image alt text
-                    <input
-                      type="text"
-                      value={bannerForm.bottleAlt}
-                      onChange={(e) =>
-                        setBannerForm((current) => ({
-                          ...current,
-                          bottleAlt: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                      placeholder="Eauphoria fragrance bottle"
-                    />
-                  </label>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
                     <div className="rounded-2xl border border-dashed border-[#06503A]/20 bg-[#F9F6ED]/50 p-4">
                       <p className="text-xs font-semibold text-[#06503A]">
                         Bottle image
                       </p>
                       <p className="mt-1 truncate text-[11px] text-[#06503A]/55">
-                        {bottleUploadName || "PNG / WebP with transparent background"}
+                        {bottleUploadName ||
+                          "Use a PNG with transparent background"}
                       </p>
                       {bannerForm.bottleImage ? (
                         <img
