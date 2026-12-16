@@ -346,6 +346,7 @@ export function StoreProvider({ children }) {
     () => Boolean(readPromoBannerCache()),
   );
   const [contact, setContact] = useState(DEFAULT_CONTACT);
+  const [contactInquiries, setContactInquiries] = useState([]);
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -624,6 +625,19 @@ export function StoreProvider({ children }) {
       handleSnapshotError,
     );
 
+    const unsubContactInquiries = onSnapshot(
+      collection(db, "contactInquiries"),
+      (snapshot) => {
+        if (!active) return;
+        const next = snapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        setContactInquiries(next);
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
+
     const unsubVisitors = onSnapshot(
       visitorsDocRef,
       (snapshot) => {
@@ -649,6 +663,7 @@ export function StoreProvider({ children }) {
       unsubShipping();
       unsubPromoBanner();
       unsubContact();
+      unsubContactInquiries();
       unsubVisitors();
     };
   }, []);
@@ -664,6 +679,7 @@ export function StoreProvider({ children }) {
       promoBanner,
       promoBannerReady,
       contact,
+      contactInquiries,
       monthlyVisitors,
       loading,
       syncError,
@@ -1153,6 +1169,42 @@ export function StoreProvider({ children }) {
         await setDoc(doc(db, "settings", "contact"), DEFAULT_CONTACT);
         return DEFAULT_CONTACT;
       },
+      async submitContactInquiry(inquiry) {
+        const name = String(inquiry.name || "").trim();
+        const email = String(inquiry.email || "").trim().toLowerCase();
+        const message = String(inquiry.message || "").trim();
+        const inquiryType = String(inquiry.inquiryType || "").trim();
+        if (!name || !email || !message || !inquiryType) {
+          throw new Error("Name, email, topic, and message are required");
+        }
+        const id = `inq-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const now = Date.now();
+        const newInquiry = {
+          id,
+          name,
+          email,
+          phone: String(inquiry.phone || "").trim(),
+          inquiryType,
+          scentProfile: String(inquiry.scentProfile || "").trim(),
+          productOrOrder: String(inquiry.productOrOrder || "").trim(),
+          message,
+          read: false,
+          createdAtMs: now,
+          createdAt: new Date(now).toISOString(),
+        };
+        await setDoc(doc(db, "contactInquiries", id), newInquiry);
+        return newInquiry;
+      },
+      async markContactInquiryRead(id, read = true) {
+        await setDoc(
+          doc(db, "contactInquiries", id),
+          { read: Boolean(read) },
+          { merge: true },
+        );
+      },
+      async deleteContactInquiry(id) {
+        await deleteDoc(doc(db, "contactInquiries", id));
+      },
     }),
     [
       products,
@@ -1164,6 +1216,7 @@ export function StoreProvider({ children }) {
       promoBanner,
       promoBannerReady,
       contact,
+      contactInquiries,
       monthlyVisitors,
       loading,
       syncError,

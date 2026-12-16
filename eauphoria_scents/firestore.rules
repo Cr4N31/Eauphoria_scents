@@ -18,6 +18,10 @@ service cloud.firestore {
     match /guideVideos/{id} {
       allow read, write: if true;
     }
+    // Contact form submissions from clients
+    match /contactInquiries/{id} {
+      allow read, write: if true;
+    }
     // Includes settings/shipping, settings/admin, settings/promoBanner, settings/contact
     match /settings/{id} {
       allow read, write: if true;

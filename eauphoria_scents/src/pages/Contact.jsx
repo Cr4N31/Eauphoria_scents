@@ -251,10 +251,11 @@ function Select({
 }
 
 export default function Contact() {
-  const { contact } = useStore();
+  const { contact, submitContactInquiry } = useStore();
   const info = { ...DEFAULT_CONTACT, ...(contact || {}) };
   const [form, setForm] = useState(INITIAL_FORM);
-  const [emailPrompt, setEmailPrompt] = useState(false);
+  const [status, setStatus] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const contactCards = [
     {
@@ -289,28 +290,27 @@ export default function Contact() {
       ...previous,
       [event.target.name]: event.target.value,
     }));
-    setEmailPrompt(false);
+    if (status) setStatus("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const body = [
-      `Name: ${form.name}`,
-      `Email: ${form.email}`,
-      `Phone: ${form.phone || "Not provided"}`,
-      `Inquiry: ${form.inquiryType}`,
-      `Scent profile: ${form.scentProfile || "Not specified"}`,
-      `Product or order: ${form.productOrOrder || "Not specified"}`,
-      "",
-      form.message,
-    ].join("\n");
-    const params = new URLSearchParams({
-      subject: `Eauphoria Scents: ${form.inquiryType}`,
-      body,
-    });
-
-    window.location.href = `${contactEmailHref(info.email)}?${params.toString()}`;
-    setEmailPrompt(true);
+    setSubmitting(true);
+    setStatus("");
+    try {
+      await submitContactInquiry(form);
+      setForm(INITIAL_FORM);
+      setStatus(
+        "Thank you — your message was sent. Our team will get back to you soon.",
+      );
+    } catch (err) {
+      setStatus(
+        err?.message ||
+          "Could not send your message. Please try again or email us directly.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -437,9 +437,10 @@ export default function Contact() {
             <div className="flex items-center gap-1.5">
               <button
                 type="submit"
-                className="rounded-full bg-[#06503A] px-6 py-3 font-sans text-sm font-medium text-white transition hover:bg-[#06503A]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790]"
+                disabled={submitting}
+                className="rounded-full bg-[#06503A] px-6 py-3 font-sans text-sm font-medium text-white transition hover:bg-[#06503A]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790] disabled:opacity-60"
               >
-                Email your inquiry
+                {submitting ? "Sending…" : "Send inquiry"}
               </button>
               <span
                 aria-hidden="true"
@@ -453,8 +454,7 @@ export default function Contact() {
               aria-live="polite"
               className="font-sans text-xs text-[#06503A]"
             >
-              {emailPrompt &&
-                `Your email app should open with your message. If it doesn’t, email ${info.email}.`}
+              {status}
             </p>
           </div>
         </form>

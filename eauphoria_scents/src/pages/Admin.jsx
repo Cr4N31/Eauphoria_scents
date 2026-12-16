@@ -10,6 +10,7 @@ import {
   Film,
   Image as ImageIcon,
   LayoutGrid,
+  Mail,
   Menu,
   Package,
   Pencil,
@@ -1321,6 +1322,7 @@ function Admin() {
     guideVideos,
     promoBanner,
     contact,
+    contactInquiries,
     monthlyVisitors,
     syncError,
     addProduct,
@@ -1345,6 +1347,8 @@ function Admin() {
     resetPromoBanner,
     updateContact,
     resetContact,
+    markContactInquiryRead,
+    deleteContactInquiry,
   } = useStore();
 
   const [isAuthed, setIsAuthed] = useState(
@@ -1419,6 +1423,8 @@ function Admin() {
     ...(contact || {}),
   }));
   const [contactSaving, setContactSaving] = useState(false);
+  const [selectedInquiryId, setSelectedInquiryId] = useState(null);
+  const [showContactPageSettings, setShowContactPageSettings] = useState(false);
 
   useEffect(() => {
     if (contactSaving || !contact) return;
@@ -1427,6 +1433,19 @@ function Admin() {
       ...contact,
     });
   }, [contact, contactSaving]);
+
+  useEffect(() => {
+    if (!contactInquiries.length) {
+      setSelectedInquiryId(null);
+      return;
+    }
+    if (
+      !selectedInquiryId ||
+      !contactInquiries.some((item) => item.id === selectedInquiryId)
+    ) {
+      setSelectedInquiryId(contactInquiries[0].id);
+    }
+  }, [contactInquiries, selectedInquiryId]);
 
   // Statistics view state
   const [chartMode, setChartMode] = useState("area");
@@ -1705,6 +1724,25 @@ function Admin() {
     }
   };
 
+  const handleMarkInquiryRead = async (inquiry, read = true) => {
+    try {
+      await markContactInquiryRead(inquiry.id, read);
+      showToast(read ? "Marked as read" : "Marked as unread");
+    } catch (err) {
+      showToast(err?.message || "Failed to update inquiry");
+    }
+  };
+
+  const handleDeleteInquiry = async (inquiry) => {
+    try {
+      await deleteContactInquiry(inquiry.id);
+      if (selectedInquiryId === inquiry.id) setSelectedInquiryId(null);
+      showToast(`Deleted message from ${inquiry.name}`);
+    } catch (err) {
+      showToast(err?.message || "Failed to delete inquiry");
+    }
+  };
+
   const handleAddTimeline = (event, orderId) => {
     event.preventDefault();
     if (!timelineTitle.trim()) return;
@@ -1734,7 +1772,7 @@ function Admin() {
     product: `${filteredProducts.length} fragrances in catalog`,
     collections: `${collections.length} featured homepage collections`,
     banner: "Edit the Fine Fragrance homepage banner",
-    contact: "Edit Contact page and footer details",
+    contact: `${contactInquiries.filter((item) => !item.read).length} unread · ${contactInquiries.length} total inquiries`,
     reviews: `${reviews.length} client reviews on homepage`,
     videos: `${guideVideos.length} videos on the Guide page`,
     stock: `${shippingDestinations.length} delivery zones configured`,
@@ -3431,191 +3469,384 @@ function Admin() {
           {activeNav === "contact" && (
             <div className="mt-7 space-y-5">
               <p className="max-w-2xl text-xs text-neutral-500">
-                Edit the Contact Us page hero and the phone, hours, and email
-                shown on Contact and in the footer.
+                Messages clients send from the Contact page appear here.
               </p>
 
-              <form
-                onSubmit={handleSaveContact}
-                className="max-w-3xl space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-5"
-              >
-                <label className="block font-sans text-xs text-[#06503A]/80">
-                  Eyebrow
-                  <input
-                    type="text"
-                    value={contactForm.eyebrow}
-                    onChange={(e) =>
-                      setContactForm((current) => ({
-                        ...current,
-                        eyebrow: e.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                    placeholder="The Eauphoria concierge"
-                  />
-                </label>
-
-                <label className="block font-sans text-xs text-[#06503A]/80">
-                  Heading
-                  <textarea
-                    rows={2}
-                    value={contactForm.heading}
-                    onChange={(e) =>
-                      setContactForm((current) => ({
-                        ...current,
-                        heading: e.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                  />
-                </label>
-
-                <label className="block font-sans text-xs text-[#06503A]/80">
-                  Supporting text
-                  <textarea
-                    rows={3}
-                    value={contactForm.subtext}
-                    onChange={(e) =>
-                      setContactForm((current) => ({
-                        ...current,
-                        subtext: e.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                  />
-                </label>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Phone label
-                    <input
-                      type="text"
-                      value={contactForm.phoneTitle}
-                      onChange={(e) =>
-                        setContactForm((current) => ({
-                          ...current,
-                          phoneTitle: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Phone / WhatsApp number
-                    <input
-                      type="text"
-                      required
-                      value={contactForm.phone}
-                      onChange={(e) =>
-                        setContactForm((current) => ({
-                          ...current,
-                          phone: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                      placeholder="+234..."
-                    />
-                  </label>
+              {contactInquiries.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-neutral-200 px-6 py-12 text-center text-xs text-neutral-400">
+                  No inquiries yet. When a client submits the Contact form, it
+                  will show up in this inbox.
                 </div>
+              ) : (
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
+                  <div className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white">
+                    <ul className="divide-y divide-neutral-100">
+                      {contactInquiries.map((inquiry) => {
+                        const isSelected = selectedInquiryId === inquiry.id;
+                        return (
+                          <li key={inquiry.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedInquiryId(inquiry.id);
+                                if (!inquiry.read) {
+                                  handleMarkInquiryRead(inquiry, true);
+                                }
+                              }}
+                              className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition ${
+                                isSelected
+                                  ? "bg-[#F9F6ED]"
+                                  : "hover:bg-neutral-50"
+                              }`}
+                            >
+                              <span
+                                className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                                  inquiry.read
+                                    ? "bg-neutral-200"
+                                    : "bg-[#06503A]"
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={`truncate text-sm ${
+                                      inquiry.read
+                                        ? "font-medium text-neutral-700"
+                                        : "font-semibold text-[#14231d]"
+                                    }`}
+                                  >
+                                    {inquiry.name}
+                                  </span>
+                                  <span className="shrink-0 text-[10px] text-neutral-400">
+                                    {formatOrderDate(
+                                      inquiry.createdAt ||
+                                        (inquiry.createdAtMs
+                                          ? new Date(
+                                              inquiry.createdAtMs,
+                                            ).toISOString()
+                                          : ""),
+                                    )}
+                                  </span>
+                                </span>
+                                <span className="mt-0.5 block truncate text-[11px] text-neutral-500">
+                                  {inquiry.inquiryType}
+                                  {inquiry.email ? ` · ${inquiry.email}` : ""}
+                                </span>
+                                <span className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-neutral-600">
+                                  {inquiry.message}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Hours label
-                    <input
-                      type="text"
-                      value={contactForm.hoursTitle}
-                      onChange={(e) =>
-                        setContactForm((current) => ({
-                          ...current,
-                          hoursTitle: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Email label
-                    <input
-                      type="text"
-                      value={contactForm.emailTitle}
-                      onChange={(e) =>
-                        setContactForm((current) => ({
-                          ...current,
-                          emailTitle: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                    />
-                  </label>
+                  {(() => {
+                    const selected =
+                      contactInquiries.find(
+                        (item) => item.id === selectedInquiryId,
+                      ) || null;
+                    if (!selected) return null;
+                    return (
+                      <article className="rounded-2xl border border-neutral-200/80 bg-white p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+                          <div>
+                            <h3 className="font-sans text-base font-semibold text-[#14231d]">
+                              {selected.name}
+                            </h3>
+                            <p className="mt-1 text-xs text-neutral-500">
+                              {selected.inquiryType}
+                              {" · "}
+                              {formatOrderDate(
+                                selected.createdAt ||
+                                  (selected.createdAtMs
+                                    ? new Date(
+                                        selected.createdAtMs,
+                                      ).toISOString()
+                                    : ""),
+                              )}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleMarkInquiryRead(
+                                  selected,
+                                  !selected.read,
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+                            >
+                              <Check className="size-3" />
+                              {selected.read ? "Mark unread" : "Mark read"}
+                            </button>
+                            <a
+                              href={`mailto:${selected.email}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-medium text-[#06503A] transition hover:bg-[#F9F6ED]"
+                            >
+                              <Mail className="size-3" />
+                              Reply
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteInquiry(selected)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-[11px] font-medium text-red-600 transition hover:bg-red-50"
+                            >
+                              <Trash2 className="size-3" />
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+                          <div>
+                            <dt className="text-neutral-400">Email</dt>
+                            <dd className="mt-0.5 font-medium text-[#14231d]">
+                              {selected.email || "—"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-neutral-400">Phone</dt>
+                            <dd className="mt-0.5 font-medium text-[#14231d]">
+                              {selected.phone || "—"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-neutral-400">Scent profile</dt>
+                            <dd className="mt-0.5 font-medium text-[#14231d]">
+                              {selected.scentProfile || "—"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-neutral-400">
+                              Product / order
+                            </dt>
+                            <dd className="mt-0.5 font-medium text-[#14231d]">
+                              {selected.productOrOrder || "—"}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <div className="mt-5 rounded-xl bg-[#F9F6ED] px-4 py-3">
+                          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#06503A]/70">
+                            Message
+                          </p>
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#14231d]">
+                            {selected.message}
+                          </p>
+                        </div>
+                      </article>
+                    );
+                  })()}
                 </div>
+              )}
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Weekday hours
-                    <input
-                      type="text"
-                      value={contactForm.hoursWeekday}
-                      onChange={(e) =>
-                        setContactForm((current) => ({
-                          ...current,
-                          hoursWeekday: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                  <label className="block font-sans text-xs text-[#06503A]/80">
-                    Weekend hours
-                    <input
-                      type="text"
-                      value={contactForm.hoursWeekend}
-                      onChange={(e) =>
-                        setContactForm((current) => ({
-                          ...current,
-                          hoursWeekend: e.target.value,
-                        }))
-                      }
-                      className={inputClass}
-                    />
-                  </label>
-                </div>
+              <div className="border-t border-neutral-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowContactPageSettings((open) => !open)
+                  }
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#06503A] transition hover:opacity-80"
+                >
+                  {showContactPageSettings ? (
+                    <ChevronUp className="size-3.5" />
+                  ) : (
+                    <ChevronDown className="size-3.5" />
+                  )}
+                  {showContactPageSettings
+                    ? "Hide Contact page settings"
+                    : "Edit Contact page & footer details"}
+                </button>
 
-                <label className="block font-sans text-xs text-[#06503A]/80">
-                  Contact email
-                  <input
-                    type="email"
-                    required
-                    value={contactForm.email}
-                    onChange={(e) =>
-                      setContactForm((current) => ({
-                        ...current,
-                        email: e.target.value,
-                      }))
-                    }
-                    className={inputClass}
-                    placeholder="info@eauphoria.com"
-                  />
-                </label>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
-                  <button
-                    type="button"
-                    disabled={contactSaving}
-                    onClick={handleResetContact}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-600 transition hover:border-[#06503A]/30 hover:text-[#06503A] disabled:opacity-50"
+                {showContactPageSettings ? (
+                  <form
+                    onSubmit={handleSaveContact}
+                    className="mt-4 max-w-3xl space-y-4 rounded-2xl border border-neutral-200/80 bg-white p-5"
                   >
-                    <RotateCcw className="size-3.5" />
-                    Reset defaults
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={contactSaving}
-                    className="rounded-full bg-[#06503A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-                  >
-                    {contactSaving ? "Saving…" : "Save contact"}
-                  </button>
-                </div>
-              </form>
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Eyebrow
+                      <input
+                        type="text"
+                        value={contactForm.eyebrow}
+                        onChange={(e) =>
+                          setContactForm((current) => ({
+                            ...current,
+                            eyebrow: e.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                        placeholder="The Eauphoria concierge"
+                      />
+                    </label>
+
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Heading
+                      <textarea
+                        rows={2}
+                        value={contactForm.heading}
+                        onChange={(e) =>
+                          setContactForm((current) => ({
+                            ...current,
+                            heading: e.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Supporting text
+                      <textarea
+                        rows={3}
+                        value={contactForm.subtext}
+                        onChange={(e) =>
+                          setContactForm((current) => ({
+                            ...current,
+                            subtext: e.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                      />
+                    </label>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block font-sans text-xs text-[#06503A]/80">
+                        Phone label
+                        <input
+                          type="text"
+                          value={contactForm.phoneTitle}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              phoneTitle: e.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </label>
+                      <label className="block font-sans text-xs text-[#06503A]/80">
+                        Phone / WhatsApp number
+                        <input
+                          type="text"
+                          required
+                          value={contactForm.phone}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              phone: e.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                          placeholder="+234..."
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block font-sans text-xs text-[#06503A]/80">
+                        Hours label
+                        <input
+                          type="text"
+                          value={contactForm.hoursTitle}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              hoursTitle: e.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </label>
+                      <label className="block font-sans text-xs text-[#06503A]/80">
+                        Email label
+                        <input
+                          type="text"
+                          value={contactForm.emailTitle}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              emailTitle: e.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block font-sans text-xs text-[#06503A]/80">
+                        Weekday hours
+                        <input
+                          type="text"
+                          value={contactForm.hoursWeekday}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              hoursWeekday: e.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </label>
+                      <label className="block font-sans text-xs text-[#06503A]/80">
+                        Weekend hours
+                        <input
+                          type="text"
+                          value={contactForm.hoursWeekend}
+                          onChange={(e) =>
+                            setContactForm((current) => ({
+                              ...current,
+                              hoursWeekend: e.target.value,
+                            }))
+                          }
+                          className={inputClass}
+                        />
+                      </label>
+                    </div>
+
+                    <label className="block font-sans text-xs text-[#06503A]/80">
+                      Contact email
+                      <input
+                        type="email"
+                        required
+                        value={contactForm.email}
+                        onChange={(e) =>
+                          setContactForm((current) => ({
+                            ...current,
+                            email: e.target.value,
+                          }))
+                        }
+                        className={inputClass}
+                        placeholder="info@eauphoria.com"
+                      />
+                    </label>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+                      <button
+                        type="button"
+                        disabled={contactSaving}
+                        onClick={handleResetContact}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-600 transition hover:border-[#06503A]/30 hover:text-[#06503A] disabled:opacity-50"
+                      >
+                        <RotateCcw className="size-3.5" />
+                        Reset defaults
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={contactSaving}
+                        className="rounded-full bg-[#06503A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                      >
+                        {contactSaving ? "Saving…" : "Save contact"}
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
+              </div>
             </div>
           )}
 
