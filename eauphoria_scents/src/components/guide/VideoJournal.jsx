@@ -21,8 +21,8 @@ import { useEffect, useRef, useState } from "react";
 */
 
 const SOCIALS = {
-  tiktok: "https://www.tiktok.com/@YOUR_HANDLE",
-  instagram: "https://www.instagram.com/YOUR_HANDLE",
+  tiktok: "https://www.tiktok.com/@eauphoriascents",
+  instagram: "https://www.instagram.com/eauphoria_scents/",
 };
 
 const PLATFORM_LABEL = {
