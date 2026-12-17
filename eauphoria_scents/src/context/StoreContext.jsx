@@ -341,6 +341,7 @@ export function StoreProvider({ children }) {
   const [collections, setCollections] = useState(defaultCollections);
   const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const [guideVideos, setGuideVideos] = useState([]);
+  const [guideVideosReady, setGuideVideosReady] = useState(false);
   const [promoBanner, setPromoBanner] = useState(() => readPromoBannerCache());
   const [promoBannerReady, setPromoBannerReady] = useState(
     () => Boolean(readPromoBannerCache()),
@@ -570,9 +571,14 @@ export function StoreProvider({ children }) {
         if (!active) return;
         const next = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         setGuideVideos(sortGuideVideos(next));
+        setGuideVideosReady(true);
         setSyncError("");
       },
-      handleSnapshotError,
+      (err) => {
+        if (!active) return;
+        setGuideVideosReady(true);
+        handleSnapshotError(err);
+      },
     );
 
     const unsubShipping = onSnapshot(
@@ -676,6 +682,7 @@ export function StoreProvider({ children }) {
       collections,
       reviews,
       guideVideos,
+      guideVideosReady,
       promoBanner,
       promoBannerReady,
       contact,
@@ -1213,6 +1220,7 @@ export function StoreProvider({ children }) {
       collections,
       reviews,
       guideVideos,
+      guideVideosReady,
       promoBanner,
       promoBannerReady,
       contact,

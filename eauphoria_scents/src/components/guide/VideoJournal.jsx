@@ -31,47 +31,6 @@ const PLATFORM_LABEL = {
   file: "Video",
 };
 
-const DEFAULT_VIDEOS = [
-  {
-    id: "v1",
-    title: "How to make your fragrance last all day",
-    description:
-      "A quick walkthrough of where to apply, how much to use, and the mistakes that make a scent fade early.",
-    platform: "tiktok",
-    videoId: "REPLACE_WITH_TIKTOK_ID",
-    url: SOCIALS.tiktok,
-    thumbnail: "",
-    duration: "0:48",
-  },
-  {
-    id: "v2",
-    title: "Best scents for date night",
-    platform: "instagram",
-    videoId: "REPLACE",
-    url: SOCIALS.instagram,
-    thumbnail: "",
-    duration: "0:32",
-  },
-  {
-    id: "v3",
-    title: "Fresh scents for the heat",
-    platform: "tiktok",
-    videoId: "REPLACE",
-    url: SOCIALS.tiktok,
-    thumbnail: "",
-    duration: "0:41",
-  },
-  {
-    id: "v4",
-    title: "Oud explained simply",
-    platform: "instagram",
-    videoId: "REPLACE",
-    url: SOCIALS.instagram,
-    thumbnail: "",
-    duration: "0:55",
-  },
-];
-
 const FALLBACKS = [
   "from-[#2c6b55] to-[#0b2a21]",
   "from-[#7b4a1a] to-[#2a1707]",
@@ -192,7 +151,7 @@ function Player({ video, onClose }) {
 }
 
 export default function VideoJournal({
-  videos = DEFAULT_VIDEOS,
+  videos = [],
   socials = SOCIALS,
 }) {
   const [active, setActive] = useState(null);

@@ -5,7 +5,9 @@ import { guideSections } from "../components/guide/guideData";
 import { useStore } from "../context/StoreContext";
 
 function Guide() {
-  const { guideVideos } = useStore();
+  const { guideVideos, guideVideosReady } = useStore();
+  // Never fall back to demo clips — wait for Firestore, then show real videos only.
+  const showJournal = guideVideosReady && guideVideos.length > 0;
 
   return (
     <main className="guide-page min-h-screen overflow-hidden bg-[#F9F6ED] text-[#06503A]">
@@ -45,9 +47,7 @@ function Guide() {
         </div>
       </section>
 
-      <VideoJournal
-        videos={guideVideos.length > 0 ? guideVideos : undefined}
-      />
+      {showJournal ? <VideoJournal videos={guideVideos} /> : null}
     </main>
   );
 }
