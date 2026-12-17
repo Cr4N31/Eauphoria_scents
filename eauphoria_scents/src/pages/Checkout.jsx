@@ -3,7 +3,6 @@ import { ArrowLeft, CheckCircle2, Wallet } from "lucide-react";
 import { Link } from "react-router";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
-import { startPaystackPayment } from "../lib/paystack";
 import CustomSelect from "../shared/CustomSelect";
 import FlowSection from "../shared/FlowSection";
 
@@ -40,56 +39,17 @@ function Checkout() {
     }
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setNotice(
-        "Please enter a valid email address so you can track your order.",
-      );
+      setNotice("Please enter a valid email address so you can track your order.");
       return;
     }
     if (!deliveryAddress.trim()) {
       setNotice("Please enter your delivery address.");
       return;
     }
-    if (total <= 0) {
-      setNotice("Order total must be greater than zero.");
-      return;
-    }
 
     setSubmitting(true);
     setNotice("");
-
-    const paymentReference = `EAUPH-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)
-      .toUpperCase()}`;
-
     try {
-      const transaction = await startPaystackPayment({
-        email: normalizedEmail,
-        amountNaira: total,
-        reference: paymentReference,
-        firstName: recipient.trim().split(/\s+/)[0] || "",
-        phone: phone.trim(),
-        metadata: {
-          custom_fields: [
-            {
-              display_name: "Customer Name",
-              variable_name: "customer_name",
-              value: recipient.trim(),
-            },
-            {
-              display_name: "Delivery Address",
-              variable_name: "delivery_address",
-              value: deliveryAddress.trim(),
-            },
-            {
-              display_name: "Destination",
-              variable_name: "destination",
-              value: destination.name,
-            },
-          ],
-        },
-      });
-
       const order = await createOrder({
         recipient,
         phone,
@@ -97,13 +57,10 @@ function Checkout() {
         deliveryAddress,
         destinationName: destination.name,
         shippingFee: destination.fee,
-        paymentMethod: "Paystack",
-        paymentReference: transaction?.reference || paymentReference,
-        paymentStatus: "paid",
+        paymentMethod: "Cash on delivery",
         items,
         discount: 0,
       });
-
       try {
         sessionStorage.setItem("eauphoria-track-email", normalizedEmail);
       } catch {
@@ -112,12 +69,9 @@ function Checkout() {
       clearCart();
       setPlacedOrder(order);
     } catch (err) {
-      const message = err?.message || "Could not complete payment.";
-      if (/cancel/i.test(message)) {
-        setNotice("Payment cancelled. Your bag is still ready when you are.");
-      } else {
-        setNotice(message);
-      }
+      setNotice(
+        err?.message || "Could not place your order. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -129,40 +83,30 @@ function Checkout() {
         <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-[#292929] p-7 text-center sm:p-10">
           <CheckCircle2 className="mx-auto size-12 text-[#E0B790]" />
           <p className="mt-4 text-[10px] uppercase tracking-[0.3em] text-[#E0B790]">
-            Payment successful
+            Order confirmed
           </p>
           <h1 className="mt-2 font-serif text-3xl font-normal sm:text-4xl">
             Thank you, {placedOrder.shipment?.recipient}
           </h1>
           <p className="mt-3 text-sm text-white/65">
-            Your payment was received and your order is now being prepared for
-            dispatch.
+            Your order has been saved and is now being prepared for dispatch.
           </p>
           <dl className="mx-auto mt-6 max-w-md space-y-2.5 rounded-xl border border-white/10 bg-[#202020] p-4 text-left text-xs">
-            <div className="flex justify-between gap-3">
+            <div className="flex justify-between">
               <dt className="text-white/50">Order ID</dt>
               <dd className="font-semibold text-white">{placedOrder.id}</dd>
             </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-white/50">Payment</dt>
-              <dd className="text-right text-white">
-                Paystack
-                {placedOrder.paymentReference
-                  ? ` · ${placedOrder.paymentReference}`
-                  : ""}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
+            <div className="flex justify-between">
               <dt className="text-white/50">Tracking Number</dt>
               <dd className="font-semibold text-[#E0B790]">
                 {placedOrder.shipment?.trackingNumber}
               </dd>
             </div>
-            <div className="flex justify-between gap-3">
+            <div className="flex justify-between">
               <dt className="text-white/50">Order Email</dt>
               <dd className="text-white">{placedOrder.email}</dd>
             </div>
-            <div className="flex justify-between gap-3">
+            <div className="flex justify-between">
               <dt className="text-white/50">Estimated Arrival</dt>
               <dd className="text-white">{placedOrder.estimatedArrival}</dd>
             </div>
@@ -361,16 +305,13 @@ function Checkout() {
                 <dd className="text-[#E0B790]">{formatPrice(total)}</dd>
               </div>
             </dl>
-            <p className="mt-4 text-center text-[11px] text-white/45">
-              You will pay securely with Paystack
-            </p>
             <button
               type="button"
               disabled={submitting}
               onClick={handleConfirm}
-              className="mt-3 w-full rounded-full bg-[#06503A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              className="mt-6 w-full rounded-full bg-[#06503A] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
             >
-              {submitting ? "Opening Paystack..." : "Place order"}
+              {submitting ? "Placing order..." : "Place order"}
             </button>
             <p
               role="status"

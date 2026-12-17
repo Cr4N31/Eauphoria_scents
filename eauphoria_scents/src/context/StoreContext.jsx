@@ -734,9 +734,7 @@ export function StoreProvider({ children }) {
         deliveryAddress,
         destinationName,
         shippingFee = 0,
-        paymentMethod = "Paystack",
-        paymentReference = "",
-        paymentStatus = "paid",
+        paymentMethod = "Cash on delivery",
         items = [],
         discount = 0,
       }) {
@@ -749,7 +747,6 @@ export function StoreProvider({ children }) {
         const cleanAddress = (deliveryAddress || destinationName || "").trim();
         const cleanDestination = destinationName || cleanAddress;
         const cleanEmail = email.trim().toLowerCase();
-        const cleanPaymentRef = String(paymentReference || "").trim();
 
         const order = {
           id,
@@ -764,15 +761,11 @@ export function StoreProvider({ children }) {
           createdAt: now.toISOString().slice(0, 10),
           createdAtMs: now.getTime(),
           paymentMethod,
-          paymentStatus,
-          paymentReference: cleanPaymentRef,
           timeline: [
             {
               date,
               time,
-              title: cleanPaymentRef
-                ? "Payment confirmed · order placed"
-                : "Order placed",
+              title: "Order placed",
               location: cleanAddress || cleanDestination,
             },
           ],
