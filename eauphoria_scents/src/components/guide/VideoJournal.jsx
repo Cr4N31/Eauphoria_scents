@@ -334,28 +334,72 @@ export default function VideoJournal({
           </div>
         </div>
 
-        <div className="mt-12 flex items-center justify-between gap-5 border-t border-[#2f7560] pt-6">
+        <div className="mt-12 flex flex-wrap justify-end gap-3">
+          <a
+            href={socials.tiktok}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Follow Eauphoria on TikTok (opens in a new tab)"
+            className="group inline-flex min-h-11 items-center gap-2.5 border border-[#E0B790]/55 bg-[#E0B790]/10 px-4 py-2.5 text-[#E0B790] transition hover:border-[#E0B790] hover:bg-[#E0B790] hover:text-[#06503A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-4 shrink-0 fill-current"
+            >
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .56.04.82.12V9.01a6.27 6.27 0 0 0-.82-.05A6.34 6.34 0 0 0 3.15 15.3a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.73a8.18 8.18 0 0 0 4.76 1.52V6.84a4.84 4.84 0 0 1-1-.15Z" />
+            </svg>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
+              TikTok
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-sm leading-none transition group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+          </a>
+          <a
+            href={socials.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Follow Eauphoria on Instagram (opens in a new tab)"
+            className="group inline-flex min-h-11 items-center gap-2.5 border border-[#E0B790]/55 bg-[#E0B790]/10 px-4 py-2.5 text-[#E0B790] transition hover:border-[#E0B790] hover:bg-[#E0B790] hover:text-[#06503A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-4 shrink-0 fill-none stroke-current"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle
+                cx="17.5"
+                cy="6.5"
+                r="0.9"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
+              Instagram
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-sm leading-none transition group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+          </a>
+        </div>
+
+        <div className="mt-6 border-t border-[#2f7560] pt-6">
           <p className="text-[13px] text-[#e9e4d4]">
             Follow along for new videos every week.
           </p>
-          <div className="flex gap-6 text-xs uppercase tracking-[0.16em] text-[#E0B790]">
-            <a
-              className="inline-flex min-h-11 items-center hover:text-[#F9F6ED]"
-              href={socials.tiktok}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              TikTok
-            </a>
-            <a
-              className="inline-flex min-h-11 items-center hover:text-[#F9F6ED]"
-              href={socials.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram
-            </a>
-          </div>
         </div>
       </div>
 
