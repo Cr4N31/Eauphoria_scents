@@ -1129,8 +1129,18 @@ export function StoreProvider({ children }) {
       async addGuideVideo(videoItem) {
         const cleanTitle = String(videoItem.title || "").trim();
         if (!cleanTitle) throw new Error("Video title is required");
-        if (!videoItem.file && !videoItem.src) {
-          throw new Error("Upload a video file for this box");
+
+        const platform = String(videoItem.platform || "file").trim() || "file";
+        const videoId = String(videoItem.videoId || "").trim();
+        const socialUrl = String(videoItem.url || "").trim();
+        const isSocial = platform === "tiktok" || platform === "instagram";
+
+        if (isSocial) {
+          if (!videoId || !socialUrl) {
+            throw new Error("Paste a valid TikTok or Instagram video link");
+          }
+        } else if (!videoItem.file && !videoItem.src) {
+          throw new Error("Upload a video file or paste a social video link");
         }
 
         const baseId = slugify(cleanTitle) || `guide-video-${Date.now()}`;
@@ -1143,7 +1153,7 @@ export function StoreProvider({ children }) {
 
         let src = (videoItem.src || "").trim();
         let storagePath = videoItem.storagePath || "";
-        if (videoItem.file) {
+        if (!isSocial && videoItem.file) {
           const uploaded = await uploadGuideVideoFile(videoItem.file, id);
           src = uploaded.url;
           storagePath = uploaded.path;
@@ -1158,13 +1168,13 @@ export function StoreProvider({ children }) {
           id,
           title: cleanTitle,
           description: String(videoItem.description || "").trim(),
-          platform: "file",
-          src,
-          storagePath,
+          platform: isSocial ? platform : "file",
+          src: isSocial ? "" : src,
+          storagePath: isSocial ? "" : storagePath,
           thumbnail: String(videoItem.thumbnail || "").trim(),
           duration: String(videoItem.duration || "").trim() || "0:00",
-          url: "",
-          videoId: "",
+          url: isSocial ? socialUrl : "",
+          videoId: isSocial ? videoId : "",
           sortOrder,
           createdAtMs: Date.now(),
         };
@@ -1176,17 +1186,34 @@ export function StoreProvider({ children }) {
         const current = guideVideosRef.current.find((item) => item.id === id);
         if (!current) return;
 
+        const platform = String(
+          updates.platform ?? current.platform ?? "file",
+        ).trim() || "file";
+        const isSocial = platform === "tiktok" || platform === "instagram";
+        const videoId =
+          updates.videoId !== undefined
+            ? String(updates.videoId || "").trim()
+            : current.videoId || "";
+        const socialUrl =
+          updates.url !== undefined
+            ? String(updates.url || "").trim()
+            : current.url || "";
+
         let src = current.src || "";
         let storagePath = current.storagePath || "";
-        if (updates.file) {
+        if (!isSocial && updates.file) {
           const uploaded = await uploadGuideVideoFile(updates.file, id);
           if (storagePath && storagePath !== uploaded.path) {
             await deleteGuideVideoFile(storagePath);
           }
           src = uploaded.url;
           storagePath = uploaded.path;
-        } else if (updates.src !== undefined) {
+        } else if (!isSocial && updates.src !== undefined) {
           src = String(updates.src || "").trim();
+        }
+
+        if (isSocial && (!videoId || !socialUrl)) {
+          throw new Error("Paste a valid TikTok or Instagram video link");
         }
 
         const next = {
@@ -1196,9 +1223,9 @@ export function StoreProvider({ children }) {
             updates.description !== undefined
               ? String(updates.description || "").trim()
               : current.description || "",
-          platform: "file",
-          src,
-          storagePath,
+          platform: isSocial ? platform : "file",
+          src: isSocial ? "" : src,
+          storagePath: isSocial ? "" : storagePath,
           thumbnail:
             updates.thumbnail !== undefined
               ? String(updates.thumbnail || "").trim()
@@ -1207,6 +1234,8 @@ export function StoreProvider({ children }) {
             updates.duration !== undefined
               ? String(updates.duration || "").trim() || current.duration
               : current.duration || "0:00",
+          url: isSocial ? socialUrl : "",
+          videoId: isSocial ? videoId : "",
           sortOrder:
             typeof updates.sortOrder === "number"
               ? updates.sortOrder

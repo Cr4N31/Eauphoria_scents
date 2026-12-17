@@ -44,6 +44,10 @@ import {
   useStore,
 } from "../context/StoreContext";
 import { db } from "../lib/firebase";
+import {
+  fetchSocialThumbnail,
+  parseSocialVideoUrl,
+} from "../lib/socialVideo";
 import CustomSelect from "../shared/CustomSelect";
 
 const formatNaira = (amount = 0) =>
@@ -954,13 +958,25 @@ function readVideoDuration(file) {
 }
 
 function GuideVideoModal({ initialVideo, onClose, onSave }) {
+  const initialIsSocial =
+    initialVideo?.platform === "tiktok" ||
+    initialVideo?.platform === "instagram";
+  const [sourceMode, setSourceMode] = useState(() =>
+    initialIsSocial ? "link" : "file",
+  );
   const [form, setForm] = useState(() => ({
     title: initialVideo?.title || "",
     description: initialVideo?.description || "",
     duration: initialVideo?.duration || "",
     thumbnail: initialVideo?.thumbnail || "",
     src: initialVideo?.src || "",
+    platform: initialVideo?.platform || "file",
+    videoId: initialVideo?.videoId || "",
+    url: initialVideo?.url || "",
   }));
+  const [linkInput, setLinkInput] = useState(() => initialVideo?.url || "");
+  const [linkStatus, setLinkStatus] = useState("");
+  const [resolvingLink, setResolvingLink] = useState(false);
   const [videoFile, setVideoFile] = useState(null);
   const [videoFileName, setVideoFileName] = useState("");
   const [thumbName, setThumbName] = useState("");
@@ -1001,14 +1017,102 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
     }
   };
 
+  const handleResolveLink = async (raw) => {
+    const value = String(raw ?? linkInput).trim();
+    setLinkInput(value);
+    if (!value) {
+      setForm((current) => ({
+        ...current,
+        platform: "file",
+        videoId: "",
+        url: "",
+      }));
+      setLinkStatus("");
+      return;
+    }
+
+    const parsed = parseSocialVideoUrl(value);
+    if (!parsed || parsed.error || !parsed.videoId) {
+      setError(parsed?.error || "Could not read that video link.");
+      setLinkStatus("");
+      setForm((current) => ({
+        ...current,
+        platform: "file",
+        videoId: "",
+        url: "",
+      }));
+      return;
+    }
+
+    setError("");
+    setResolvingLink(true);
+    setLinkStatus(
+      `Detected ${parsed.platform === "tiktok" ? "TikTok" : "Instagram"} video…`,
+    );
+    setForm((current) => ({
+      ...current,
+      platform: parsed.platform,
+      videoId: parsed.videoId,
+      url: parsed.url,
+    }));
+
+    try {
+      const thumb = await fetchSocialThumbnail(parsed);
+      if (thumb) {
+        setForm((current) => ({
+          ...current,
+          platform: parsed.platform,
+          videoId: parsed.videoId,
+          url: parsed.url,
+          thumbnail: current.thumbnail || thumb,
+        }));
+        setLinkStatus("Link ready — thumbnail loaded.");
+      } else {
+        setLinkStatus(
+          "Link ready — upload a cover image if the thumbnail is missing.",
+        );
+      }
+    } finally {
+      setResolvingLink(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!form.title.trim()) {
       setError("Add a title for this video box.");
       return;
     }
+
+    if (sourceMode === "link") {
+      const parsed = parseSocialVideoUrl(linkInput);
+      if (!parsed?.videoId || parsed.error) {
+        setError(
+          parsed?.error || "Paste a valid TikTok or Instagram video link.",
+        );
+        return;
+      }
+      setSaving(true);
+      setError("");
+      try {
+        await onSave({
+          title: form.title.trim(),
+          description: form.description.trim(),
+          duration: form.duration.trim(),
+          thumbnail: form.thumbnail,
+          platform: parsed.platform,
+          videoId: parsed.videoId,
+          url: parsed.url,
+        });
+      } catch (err) {
+        setError(err?.message || "Failed to save guide video");
+        setSaving(false);
+      }
+      return;
+    }
+
     if (!initialVideo && !videoFile) {
-      setError("Upload a video file for this box.");
+      setError("Upload a video file or switch to Paste link.");
       return;
     }
     setSaving(true);
@@ -1020,6 +1124,9 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
         duration: form.duration.trim(),
         thumbnail: form.thumbnail,
         src: form.src,
+        platform: "file",
+        videoId: "",
+        url: "",
         file: videoFile || undefined,
       });
     } catch (err) {
@@ -1043,11 +1150,11 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
               Guide page
             </p>
             <h2 className="mt-1 font-serif text-2xl text-[#06503A]">
-              {initialVideo ? "Edit guide video" : "Upload guide video"}
+              {initialVideo ? "Edit guide video" : "Add guide video"}
             </h2>
             <p className="mt-1 text-xs text-[#06503A]/65">
-              Videos appear in The Video Journal boxes on /guide. The first
-              video is featured.
+              Paste a TikTok / Instagram link, or upload a file. First video is
+              featured on /guide.
             </p>
           </div>
           <button
@@ -1061,6 +1168,37 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div className="flex gap-2 rounded-full bg-[#F9F6ED] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode("link");
+                setError("");
+              }}
+              className={`flex-1 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
+                sourceMode === "link"
+                  ? "bg-[#06503A] text-white"
+                  : "text-[#06503A]/70 hover:text-[#06503A]"
+              }`}
+            >
+              Paste link
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode("file");
+                setError("");
+              }}
+              className={`flex-1 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
+                sourceMode === "file"
+                  ? "bg-[#06503A] text-white"
+                  : "text-[#06503A]/70 hover:text-[#06503A]"
+              }`}
+            >
+              Upload file
+            </button>
+          </div>
+
           <label className="block font-sans text-xs text-[#06503A]/80">
             Title <span className="text-[#b87b48]">*</span>
             <input
@@ -1086,35 +1224,78 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
             />
           </label>
 
-          <div className="rounded-2xl border border-dashed border-[#06503A]/25 bg-[#F9F6ED]/60 p-4">
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#06503A] shadow-sm">
-                <Film className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#06503A]">
-                  Video file {initialVideo ? "" : "*"}
+          {sourceMode === "link" ? (
+            <div className="rounded-2xl border border-dashed border-[#06503A]/25 bg-[#F9F6ED]/60 p-4">
+              <label className="block font-sans text-xs text-[#06503A]/80">
+                TikTok or Instagram link <span className="text-[#b87b48]">*</span>
+                <input
+                  type="url"
+                  value={linkInput}
+                  onChange={(e) => setLinkInput(e.target.value)}
+                  onBlur={() => handleResolveLink()}
+                  placeholder="https://www.tiktok.com/@user/video/… or instagram.com/reel/…"
+                  className={inputClass}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={resolvingLink || !linkInput.trim()}
+                onClick={() => handleResolveLink()}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#06503A]/20 bg-white px-3.5 py-2 text-[11px] font-semibold text-[#06503A] transition hover:bg-[#F9F6ED] disabled:opacity-50"
+              >
+                {resolvingLink ? "Reading link…" : "Fetch thumbnail"}
+              </button>
+              {form.platform === "tiktok" || form.platform === "instagram" ? (
+                <p className="mt-2 text-[11px] text-[#06503A]/75">
+                  {form.platform === "tiktok" ? "TikTok" : "Instagram"} · ID{" "}
+                  {form.videoId}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#06503A]/60">
-                  MP4 / WebM / MOV · max 80MB. Stored in Supabase Storage.
-                </p>
-                <p className="mt-2 truncate text-[11px] text-[#06503A]/80">
-                  {videoFileName ||
-                    (form.src ? "Current uploaded video kept" : "No file yet")}
-                </p>
-                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#06503A] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:opacity-90">
-                  <Upload className="size-3.5" />
-                  {form.src || videoFile ? "Replace video" : "Choose video"}
-                  <input
-                    type="file"
-                    accept="video/*"
-                    className="hidden"
-                    onChange={handleVideoPick}
-                  />
-                </label>
+              ) : null}
+              {linkStatus ? (
+                <p className="mt-1 text-[11px] text-[#06503A]/65">{linkStatus}</p>
+              ) : null}
+              {form.thumbnail ? (
+                <img
+                  src={form.thumbnail}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="mt-3 aspect-[9/16] max-h-48 w-auto rounded-xl object-cover"
+                />
+              ) : null}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[#06503A]/25 bg-[#F9F6ED]/60 p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#06503A] shadow-sm">
+                  <Film className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-[#06503A]">
+                    Video file {initialVideo ? "" : "*"}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#06503A]/60">
+                    MP4 / WebM / MOV · max 80MB. Stored in Supabase Storage.
+                  </p>
+                  <p className="mt-2 truncate text-[11px] text-[#06503A]/80">
+                    {videoFileName ||
+                      (form.src
+                        ? "Current uploaded video kept"
+                        : "No file yet")}
+                  </p>
+                  <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#06503A] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:opacity-90">
+                    <Upload className="size-3.5" />
+                    {form.src || videoFile ? "Replace video" : "Choose video"}
+                    <input
+                      type="file"
+                      accept="video/*"
+                      className="hidden"
+                      onChange={handleVideoPick}
+                    />
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block font-sans text-xs text-[#06503A]/80">
@@ -1130,12 +1311,13 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
               />
             </label>
             <div className="block font-sans text-xs text-[#06503A]/80">
-              Cover image
+              Cover / thumbnail
               <div className="mt-1.5 flex items-center gap-2">
                 {form.thumbnail ? (
                   <img
                     src={form.thumbnail}
                     alt=""
+                    referrerPolicy="no-referrer"
                     className="size-12 rounded-lg object-cover"
                   />
                 ) : (
@@ -1177,14 +1359,16 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || resolvingLink}
               className="rounded-full bg-[#06503A] px-6 py-2.5 font-sans text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
             >
               {saving
-                ? "Uploading…"
+                ? "Saving…"
                 : initialVideo
                   ? "Save changes"
-                  : "Upload to guide"}
+                  : sourceMode === "link"
+                    ? "Add to guide"
+                    : "Upload to guide"}
             </button>
           </div>
         </form>
@@ -3863,8 +4047,8 @@ function Admin() {
             <div className="mt-7 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-xl text-xs text-neutral-500">
-                  Upload videos into The Video Journal boxes on the Guide page.
-                  The first video is featured; the next three appear as the
+                  Add TikTok / Instagram links or upload files into The Video
+                  Journal. The first video is featured; the next three appear as
                   smaller boxes.
                 </p>
                 <button
@@ -3876,7 +4060,7 @@ function Admin() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#06503A] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
                 >
                   <Plus className="size-3.5" />
-                  Upload video
+                  Add video
                 </button>
               </div>
 
@@ -3887,7 +4071,7 @@ function Admin() {
                     No guide videos yet
                   </p>
                   <p className="mt-1 text-xs text-neutral-400">
-                    Upload an MP4 to fill the featured box on /guide.
+                    Paste a TikTok/Instagram link or upload an MP4 for /guide.
                   </p>
                   <button
                     type="button"
@@ -3897,7 +4081,7 @@ function Admin() {
                     }}
                     className="mt-4 rounded-full bg-[#06503A] px-4 py-2 text-xs font-medium text-white"
                   >
-                    Upload first video
+                    Add first video
                   </button>
                 </div>
               ) : (
@@ -3912,6 +4096,7 @@ function Admin() {
                           <img
                             src={video.thumbnail}
                             alt=""
+                            referrerPolicy="no-referrer"
                             className="absolute inset-0 h-full w-full object-cover"
                           />
                         ) : video.src ? (
@@ -3925,6 +4110,13 @@ function Admin() {
                         ) : null}
                         <span className="absolute left-3 top-3 rounded-full bg-[#E0B790] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#1a1209]">
                           {index === 0 ? "Featured" : `Box ${index + 1}`}
+                        </span>
+                        <span className="absolute bottom-3 left-3 rounded-md bg-black/55 px-2 py-1 text-[10px] uppercase tracking-wider text-white">
+                          {video.platform === "tiktok"
+                            ? "TikTok"
+                            : video.platform === "instagram"
+                              ? "Instagram"
+                              : "File"}
                         </span>
                         <span className="absolute bottom-3 right-3 rounded-md bg-black/55 px-2 py-1 text-[10px] text-white">
                           {video.duration || "0:00"}
