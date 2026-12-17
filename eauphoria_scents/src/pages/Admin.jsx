@@ -46,7 +46,7 @@ import {
 import { db } from "../lib/firebase";
 import {
   fetchSocialThumbnail,
-  parseSocialVideoUrl,
+  resolveSocialVideoUrl,
 } from "../lib/socialVideo";
 import CustomSelect from "../shared/CustomSelect";
 
@@ -1031,33 +1031,37 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
       return;
     }
 
-    const parsed = parseSocialVideoUrl(value);
-    if (!parsed || parsed.error || !parsed.videoId) {
-      setError(parsed?.error || "Could not read that video link.");
-      setLinkStatus("");
-      setForm((current) => ({
-        ...current,
-        platform: "file",
-        videoId: "",
-        url: "",
-      }));
-      return;
-    }
-
     setError("");
     setResolvingLink(true);
-    setLinkStatus(
-      `Detected ${parsed.platform === "tiktok" ? "TikTok" : "Instagram"} video…`,
-    );
-    setForm((current) => ({
-      ...current,
-      platform: parsed.platform,
-      videoId: parsed.videoId,
-      url: parsed.url,
-    }));
+    setLinkStatus("Reading link…");
 
     try {
-      const thumb = await fetchSocialThumbnail(parsed);
+      const parsed = await resolveSocialVideoUrl(value);
+      if (!parsed || parsed.error || !parsed.videoId) {
+        setError(parsed?.error || "Could not read that video link.");
+        setLinkStatus("");
+        setForm((current) => ({
+          ...current,
+          platform: "file",
+          videoId: "",
+          url: "",
+        }));
+        return;
+      }
+
+      setLinkStatus(
+        `Detected ${parsed.platform === "tiktok" ? "TikTok" : "Instagram"} video…`,
+      );
+      setForm((current) => ({
+        ...current,
+        platform: parsed.platform,
+        videoId: parsed.videoId,
+        url: parsed.url,
+        thumbnail: current.thumbnail || parsed.thumbnail || "",
+      }));
+
+      const thumb =
+        parsed.thumbnail || (await fetchSocialThumbnail(parsed));
       if (thumb) {
         setForm((current) => ({
           ...current,
@@ -1072,6 +1076,9 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
           "Link ready — upload a cover image if the thumbnail is missing.",
         );
       }
+    } catch (err) {
+      setError(err?.message || "Could not read that video link.");
+      setLinkStatus("");
     } finally {
       setResolvingLink(false);
     }
@@ -1085,24 +1092,38 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
     }
 
     if (sourceMode === "link") {
-      const parsed = parseSocialVideoUrl(linkInput);
-      if (!parsed?.videoId || parsed.error) {
-        setError(
-          parsed?.error || "Paste a valid TikTok or Instagram video link.",
-        );
-        return;
-      }
       setSaving(true);
       setError("");
       try {
+        let platform = form.platform;
+        let videoId = form.videoId;
+        let url = form.url;
+        if (!videoId || !url) {
+          const parsed = await resolveSocialVideoUrl(linkInput);
+          if (!parsed?.videoId || parsed.error) {
+            throw new Error(
+              parsed?.error ||
+                "Paste a valid TikTok or Instagram video link.",
+            );
+          }
+          platform = parsed.platform;
+          videoId = parsed.videoId;
+          url = parsed.url;
+          if (parsed.thumbnail && !form.thumbnail) {
+            setForm((current) => ({
+              ...current,
+              thumbnail: parsed.thumbnail,
+            }));
+          }
+        }
         await onSave({
           title: form.title.trim(),
           description: form.description.trim(),
           duration: form.duration.trim(),
           thumbnail: form.thumbnail,
-          platform: parsed.platform,
-          videoId: parsed.videoId,
-          url: parsed.url,
+          platform,
+          videoId,
+          url,
         });
       } catch (err) {
         setError(err?.message || "Failed to save guide video");
@@ -1233,10 +1254,13 @@ function GuideVideoModal({ initialVideo, onClose, onSave }) {
                   value={linkInput}
                   onChange={(e) => setLinkInput(e.target.value)}
                   onBlur={() => handleResolveLink()}
-                  placeholder="https://www.tiktok.com/@user/video/… or instagram.com/reel/…"
+                  placeholder="https://vt.tiktok.com/… or instagram.com/reel/…"
                   className={inputClass}
                 />
               </label>
+              <p className="mt-1.5 text-[11px] text-[#06503A]/55">
+                Short TikTok links (vt / vm) are expanded automatically.
+              </p>
               <button
                 type="button"
                 disabled={resolvingLink || !linkInput.trim()}
