@@ -535,12 +535,12 @@ function CollectionModal({ initialCollection, onClose, onSave }) {
               className="size-16 shrink-0 rounded-xl bg-white/60 object-cover shadow-sm"
             />
             <div className="min-w-0 flex-1">
-              <img
-                src="/assets/collection-title.png"
-                alt="COLLECTION"
-                className="h-6 w-auto object-contain"
-                draggable={false}
-              />
+              <p
+                className="font-script text-lg leading-none"
+                style={{ color: form.accent }}
+              >
+                Collections
+              </p>
               <p className="mt-1 truncate font-serif text-xl font-bold uppercase">
                 {form.name.trim() || "PERFUME NAME"}
               </p>
@@ -3077,12 +3077,12 @@ function Admin() {
                         className="size-20 shrink-0 rounded-xl bg-white/70 object-cover shadow-sm"
                       />
                       <div className="min-w-0 flex-1">
-                        <img
-                          src="/assets/collection-title.png"
-                          alt="COLLECTION"
-                          className="h-5 w-auto object-contain"
-                          draggable={false}
-                        />
+                        <p
+                          className="font-script text-base leading-none"
+                          style={{ color: item.theme.accent }}
+                        >
+                          Collections
+                        </p>
                         <h3 className="mt-1 truncate font-serif text-xl font-bold uppercase">
                           {item.name}
                         </h3>

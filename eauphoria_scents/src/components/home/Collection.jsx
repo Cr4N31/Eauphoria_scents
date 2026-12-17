@@ -126,13 +126,31 @@ function Collections({ onAddToCart }) {
 
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
         <header className="relative mx-auto mb-5 max-w-6xl text-center sm:mb-14">
-          <h2 className="sr-only">Collections</h2>
-          <img
-            src="/assets/collection-title.png"
-            alt="COLLECTION"
-            className="mx-auto h-auto w-[min(92vw,28rem)] select-none object-contain drop-shadow-sm sm:w-[min(70vw,34rem)]"
-            draggable={false}
-          />
+          <span
+            className="font-script text-5xl font-[600] leading-tight sm:text-7xl"
+            style={{ color: theme.accent }}
+          >
+            Collections
+          </span>
+          <svg
+            viewBox="0 0 240 16"
+            aria-hidden="true"
+            className="mx-auto mt-1 h-4 w-48"
+            style={{ color: theme.accent }}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          >
+            <path d="M4 8 H98 C108 8 110 2 120 2 C130 2 132 8 142 8 H236" />
+            <circle
+              cx="120"
+              cy="13"
+              r="1.2"
+              fill="currentColor"
+              stroke="none"
+            />
+          </svg>
         </header>
 
         <div className="relative mx-auto grid w-full items-center gap-5 sm:gap-8 lg:grid-cols-2 lg:gap-12">
