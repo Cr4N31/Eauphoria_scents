@@ -95,12 +95,12 @@ export const DEFAULT_CONTACT = {
   subtext:
     "Ask about a fragrance, get help choosing your next signature scent, or reach out about an order. We're happy to help.",
   phoneTitle: "Call & WhatsApp",
-  phone: "(00) 1234-5678",
+  phone: "08075443106",
   hoursTitle: "Working Hours",
   hoursWeekday: "Mon to Sat: 9am-6pm",
   hoursWeekend: "Sunday: Closed",
   emailTitle: "Write to Us",
-  email: "info@eauphoria.com",
+  email: "eauphoriascents@gmail.com",
 };
 
 function normalizeContact(data = {}) {
@@ -317,6 +317,49 @@ async function uploadGuideVideoFile(file, videoId) {
   return { url: data.publicUrl, path };
 }
 
+/** Compress a payment screenshot into a data URL small enough for Firestore. */
+async function paymentProofToFirestoreImage(file) {
+  if (!file) throw new Error("No payment screenshot selected");
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Payment screenshot must be 8MB or smaller");
+  }
+  if (!String(file.type || "").startsWith("image/")) {
+    throw new Error("Payment proof must be an image file");
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxWidth = 1200;
+    const scale = Math.min(1, maxWidth / Math.max(bitmap.width, 1));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not process payment screenshot");
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+
+    let quality = 0.72;
+    let dataUrl = canvas.toDataURL("image/jpeg", quality);
+    // Firestore docs max ~1MB; keep proof under ~700KB to leave room for order fields.
+    while (dataUrl.length > 700_000 && quality > 0.35) {
+      quality -= 0.1;
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+    }
+    if (dataUrl.length > 900_000) {
+      throw new Error(
+        "Screenshot is too large after compression. Try a clearer, smaller image.",
+      );
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 async function deleteGuideVideoFile(path) {
   if (!path) return;
   try {
@@ -348,6 +391,7 @@ export function StoreProvider({ children }) {
   );
   const [contact, setContact] = useState(DEFAULT_CONTACT);
   const [contactInquiries, setContactInquiries] = useState([]);
+  const [paymentProofs, setPaymentProofs] = useState({});
   const [monthlyVisitors, setMonthlyVisitors] = useState(
     EMPTY_MONTHLY_VISITORS,
   );
@@ -488,6 +532,19 @@ export function StoreProvider({ children }) {
             await setDoc(contactDocRef, DEFAULT_CONTACT);
           }
           updates.contactSeeded = true;
+        }
+
+        // Keep public phone/email current on Contact page + footer.
+        if (!meta.contactDetailsV2) {
+          await setDoc(
+            contactDocRef,
+            {
+              phone: DEFAULT_CONTACT.phone,
+              email: DEFAULT_CONTACT.email,
+            },
+            { merge: true },
+          );
+          updates.contactDetailsV2 = true;
         }
 
         if (Object.keys(updates).length > 0) {
@@ -644,6 +701,20 @@ export function StoreProvider({ children }) {
       handleSnapshotError,
     );
 
+    const unsubPaymentProofs = onSnapshot(
+      collection(db, "paymentProofs"),
+      (snapshot) => {
+        if (!active) return;
+        const next = {};
+        snapshot.docs.forEach((d) => {
+          next[d.id] = { id: d.id, ...d.data() };
+        });
+        setPaymentProofs(next);
+        setSyncError("");
+      },
+      handleSnapshotError,
+    );
+
     const unsubVisitors = onSnapshot(
       visitorsDocRef,
       (snapshot) => {
@@ -670,6 +741,7 @@ export function StoreProvider({ children }) {
       unsubPromoBanner();
       unsubContact();
       unsubContactInquiries();
+      unsubPaymentProofs();
       unsubVisitors();
     };
   }, []);
@@ -687,6 +759,7 @@ export function StoreProvider({ children }) {
       promoBannerReady,
       contact,
       contactInquiries,
+      paymentProofs,
       monthlyVisitors,
       loading,
       syncError,
@@ -741,7 +814,13 @@ export function StoreProvider({ children }) {
         deliveryAddress,
         destinationName,
         shippingFee = 0,
-        paymentMethod = "Cash on delivery",
+        paymentMethod = "Bank transfer · Moniepoint MFB",
+        paymentStatus = "proof_submitted",
+        paymentProofFile = null,
+        paymentProofUrl = "",
+        bankAccountName = "",
+        bankAccountNumber = "",
+        bankName = "",
         items = [],
         discount = 0,
       }) {
@@ -754,6 +833,23 @@ export function StoreProvider({ children }) {
         const cleanAddress = (deliveryAddress || destinationName || "").trim();
         const cleanDestination = destinationName || cleanAddress;
         const cleanEmail = email.trim().toLowerCase();
+
+        let proofImage = String(paymentProofUrl || "").trim();
+        if (paymentProofFile) {
+          proofImage = await paymentProofToFirestoreImage(paymentProofFile);
+        }
+
+        if (proofImage) {
+          await setDoc(doc(db, "paymentProofs", id), {
+            orderId: id,
+            imageData: proofImage,
+            contentType: "image/jpeg",
+            createdAt: now.toISOString(),
+            createdAtMs: now.getTime(),
+            email: cleanEmail,
+            recipient: (recipient || "Customer").trim(),
+          });
+        }
 
         const order = {
           id,
@@ -768,11 +864,19 @@ export function StoreProvider({ children }) {
           createdAt: now.toISOString().slice(0, 10),
           createdAtMs: now.getTime(),
           paymentMethod,
+          paymentStatus,
+          hasPaymentProof: Boolean(proofImage),
+          paymentProofId: proofImage ? id : "",
+          bankAccountName: String(bankAccountName || "").trim(),
+          bankAccountNumber: String(bankAccountNumber || "").trim(),
+          bankName: String(bankName || "").trim(),
           timeline: [
             {
               date,
               time,
-              title: "Order placed",
+              title: proofImage
+                ? "Payment proof submitted · order placed"
+                : "Order placed",
               location: cleanAddress || cleanDestination,
             },
           ],
@@ -1225,6 +1329,7 @@ export function StoreProvider({ children }) {
       promoBannerReady,
       contact,
       contactInquiries,
+      paymentProofs,
       monthlyVisitors,
       loading,
       syncError,

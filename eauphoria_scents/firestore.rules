@@ -22,6 +22,10 @@ service cloud.firestore {
     match /contactInquiries/{id} {
       allow read, write: if true;
     }
+    // Bank-transfer payment screenshots (also referenced on orders)
+    match /paymentProofs/{id} {
+      allow read, write: if true;
+    }
     // Includes settings/shipping, settings/admin, settings/promoBanner, settings/contact
     match /settings/{id} {
       allow read, write: if true;

@@ -1321,6 +1321,7 @@ function Admin() {
     guideVideos,
     promoBanner,
     contactInquiries,
+    paymentProofs,
     monthlyVisitors,
     syncError,
     addProduct,
@@ -1377,6 +1378,8 @@ function Admin() {
   const [sortDir, setSortDir] = useState("desc");
   const [timelineTitle, setTimelineTitle] = useState("");
   const [timelineLocation, setTimelineLocation] = useState("");
+  const [proofLightboxOrderId, setProofLightboxOrderId] = useState(null);
+  const [fetchedProofs, setFetchedProofs] = useState({});
 
   // Products view state
   const [productCategory, setProductCategory] = useState("All products");
@@ -1676,6 +1679,52 @@ function Admin() {
       setBannerSaving(false);
     }
   };
+
+  const getOrderPaymentProof = (order) => {
+    if (!order) return null;
+    const proofId = order.paymentProofId || order.id;
+    const proofDoc =
+      paymentProofs[proofId] ||
+      paymentProofs[order.id] ||
+      fetchedProofs[proofId] ||
+      fetchedProofs[order.id] ||
+      null;
+    const imageData =
+      proofDoc?.imageData || order.paymentProofUrl || "";
+    if (!imageData) return null;
+    return {
+      imageData,
+      recipient:
+        proofDoc?.recipient || order.shipment?.recipient || "Customer",
+      email: proofDoc?.email || order.email || "",
+      createdAt: proofDoc?.createdAt || order.createdAt || "",
+    };
+  };
+
+  useEffect(() => {
+    if (!expandedOrderId) return;
+    const order = orders.find((item) => item.id === expandedOrderId);
+    if (!order) return;
+    const proofId = order.paymentProofId || order.id;
+    if (paymentProofs[proofId]?.imageData || order.paymentProofUrl) return;
+
+    let cancelled = false;
+    getDoc(doc(db, "paymentProofs", proofId))
+      .then((snapshot) => {
+        if (cancelled || !snapshot.exists()) return;
+        setFetchedProofs((prev) => ({
+          ...prev,
+          [proofId]: { id: snapshot.id, ...snapshot.data() },
+        }));
+      })
+      .catch((err) => {
+        console.error("Failed to load payment proof:", err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [expandedOrderId, orders, paymentProofs]);
 
   const handleMarkInquiryRead = async (inquiry, read = true) => {
     try {
@@ -2048,6 +2097,18 @@ function Admin() {
                                     #{order.id.replace("ORD-", "")} ·{" "}
                                     {formatOrderDate(order.createdAt)}
                                   </p>
+                                  {getOrderPaymentProof(order) ? (
+                                    <span
+                                      className={`mt-1 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider ${
+                                        isSelected
+                                          ? "text-[#E0B790]"
+                                          : "text-[#06503A]"
+                                      }`}
+                                    >
+                                      <ImageIcon className="size-3" />
+                                      Payment proof
+                                    </span>
+                                  ) : null}
                                 </div>
                               </div>
                               <div
@@ -2151,13 +2212,29 @@ function Admin() {
                               >
                                 {getInitials(order.shipment?.recipient)}
                               </span>
-                              <span
-                                className={`truncate font-medium ${
-                                  isSelected ? "text-white" : "text-[#14231d]"
-                                }`}
-                              >
-                                {order.shipment?.recipient}
-                              </span>
+                              <div className="min-w-0">
+                                <span
+                                  className={`block truncate font-medium ${
+                                    isSelected
+                                      ? "text-white"
+                                      : "text-[#14231d]"
+                                  }`}
+                                >
+                                  {order.shipment?.recipient}
+                                </span>
+                                {getOrderPaymentProof(order) ? (
+                                  <span
+                                    className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider ${
+                                      isSelected
+                                        ? "text-[#E0B790]"
+                                        : "text-[#06503A]"
+                                    }`}
+                                  >
+                                    <ImageIcon className="size-3" />
+                                    Proof
+                                  </span>
+                                ) : null}
+                              </div>
                             </div>
 
                             <span
@@ -2254,7 +2331,67 @@ function Admin() {
 
                         {/* Expandable Order Management Drawer */}
                         {isExpanded && (
-                          <div className="grid gap-6 rounded-2xl border border-[#06503A]/15 bg-[#F9F6ED]/70 p-5 text-xs lg:grid-cols-2">
+                          <div className="space-y-5 rounded-2xl border border-[#06503A]/15 bg-[#F9F6ED]/70 p-5 text-xs">
+                            {(() => {
+                              const proof = getOrderPaymentProof(order);
+                              return (
+                                <div className="rounded-xl border border-[#06503A]/20 bg-white p-4">
+                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#06503A]">
+                                        Customer payment proof
+                                      </p>
+                                      <p className="mt-1 text-sm font-semibold text-[#14231d]">
+                                        {proof?.recipient ||
+                                          order.shipment?.recipient ||
+                                          "Customer"}
+                                      </p>
+                                      {(proof?.email || order.email) && (
+                                        <p className="text-neutral-500">
+                                          {proof?.email || order.email}
+                                        </p>
+                                      )}
+                                    </div>
+                                    {proof ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setProofLightboxOrderId(order.id)
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-lg bg-[#06503A] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:opacity-90"
+                                      >
+                                        <ImageIcon className="size-3" />
+                                        View full screenshot
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                  {proof ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setProofLightboxOrderId(order.id)
+                                      }
+                                      className="mt-3 block w-full overflow-hidden rounded-lg bg-[#F9F6ED]"
+                                    >
+                                      <img
+                                        src={proof.imageData}
+                                        alt={`Payment proof for ${order.id}`}
+                                        className="max-h-72 w-full object-contain"
+                                      />
+                                    </button>
+                                  ) : (
+                                    <p className="mt-3 rounded-lg border border-dashed border-neutral-200 bg-[#F9F6ED]/80 px-3 py-5 text-center text-neutral-400">
+                                      {order.hasPaymentProof ||
+                                      order.paymentStatus === "proof_submitted"
+                                        ? "Loading payment screenshot…"
+                                        : "No payment screenshot for this order yet."}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })()}
+
+                            <div className="grid gap-6 lg:grid-cols-2">
                             <div className="space-y-4">
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
@@ -2264,6 +2401,14 @@ function Admin() {
                                   <p className="mt-0.5 text-neutral-600">
                                     Tracking #{order.shipment?.trackingNumber}
                                   </p>
+                                  {order.paymentMethod ? (
+                                    <p className="mt-1 text-neutral-500">
+                                      {order.paymentMethod}
+                                      {order.paymentStatus
+                                        ? ` · ${order.paymentStatus}`
+                                        : ""}
+                                    </p>
+                                  ) : null}
                                 </div>
                                 <CustomSelect
                                   ariaLabel={`Update status for ${order.id}`}
@@ -2373,6 +2518,7 @@ function Admin() {
                                   </li>
                                 ))}
                               </ol>
+                            </div>
                             </div>
                           </div>
                         )}
@@ -3961,6 +4107,55 @@ function Admin() {
           onSave={handleSaveGuideVideo}
         />
       )}
+
+      {proofLightboxOrderId
+        ? (() => {
+            const order = orders.find((o) => o.id === proofLightboxOrderId);
+            const proof = getOrderPaymentProof(order);
+            if (!proof) return null;
+            return (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Payment proof for ${proofLightboxOrderId}`}
+                className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
+                onClick={() => setProofLightboxOrderId(null)}
+              >
+                <div
+                  className="relative max-h-[90vh] w-full max-w-3xl overflow-auto rounded-2xl bg-white p-4 shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+                        Payment proof · {proofLightboxOrderId}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[#14231d]">
+                        {proof.recipient}
+                      </p>
+                      {proof.email ? (
+                        <p className="text-xs text-neutral-500">{proof.email}</p>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close payment proof"
+                      onClick={() => setProofLightboxOrderId(null)}
+                      className="grid size-9 place-items-center rounded-full border border-neutral-200 text-neutral-600 transition hover:bg-[#F9F6ED]"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                  <img
+                    src={proof.imageData}
+                    alt={`Payment proof for ${proofLightboxOrderId}`}
+                    className="mx-auto max-h-[75vh] w-auto max-w-full object-contain"
+                  />
+                </div>
+              </div>
+            );
+          })()
+        : null}
 
       {toast && (
         <div
