@@ -13,7 +13,7 @@ import { openConsentSettings } from "../utils/consent";
 
 const columns = [
   {
-    title: "Quick link",
+    title: "Quick links",
     links: [
       { name: "Shop", href: "/shop" },
       { name: "Cart", href: "/cart" },
@@ -42,9 +42,9 @@ const columns = [
 ];
 
 const linkClass =
-  "font-sans text-xs text-white/75 transition-colors hover:text-[#E0B790] focus-visible:text-[#E0B790] focus-visible:outline-none";
+  "font-sans text-sm text-[#F9F6ED]/70 transition-colors hover:text-[#F9F6ED] focus-visible:text-[#F9F6ED] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E0B790]";
 
-const columnTitleClass = "font-serif text-lg text-[#E0B790]";
+const columnTitleClass = "font-sans text-xs text-[#F9F6ED]/45";
 
 function Newsletter() {
   const [email, setEmail] = useState("");
@@ -59,75 +59,52 @@ function Newsletter() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-14 text-center sm:py-16">
-      <span className="font-script text-3xl text-[#E0B790] sm:text-4xl">
-        Newsletter
-      </span>
-      <h2 className="mt-1 text-balance font-serif text-3xl uppercase leading-tight tracking-wide text-white sm:text-5xl">
-        Subscribe to our newsletter
-      </h2>
+    <div className="grid gap-8 lg:grid-cols-[1fr_minmax(0,460px)] lg:items-end lg:gap-16">
+      <div>
+        <h2 className="max-w-md text-balance font-heading text-3xl font-normal leading-[1.1] sm:text-4xl">
+          Subscribe to our newsletter
+        </h2>
+        <p className="mt-3 max-w-sm font-sans text-sm leading-6 text-[#F9F6ED]/65">
+          New scents, guides, and offers, sent to your inbox.
+        </p>
+      </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center"
-      >
-        <label htmlFor="footer-newsletter-email" className="sr-only">
-          Email address
-        </label>
-        <input
-          id="footer-newsletter-email"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (subscribed) setSubscribed(false);
-          }}
-          placeholder="Enter your email address"
-          autoComplete="email"
-          className="w-full border border-white/15 bg-white/5 px-4 py-3 font-sans text-xs text-white placeholder:text-white/60 focus:border-[#E0B790] focus:outline-none sm:w-72"
-        />
-        <button
-          type="submit"
-          className="bg-[#E0B790] px-8 py-3 font-sans text-xs font-semibold text-[#1a1209] transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790]"
+      <div>
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-1.5 rounded-full border border-[#F9F6ED]/25 p-1.5 transition-colors focus-within:border-[#F9F6ED]/60"
         >
-          Subscribe
-        </button>
-      </form>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className="mt-3 min-h-5 font-sans text-xs text-[#E0B790]"
-      >
-        {subscribed ? "Thanks for subscribing!" : ""}
-      </p>
-    </div>
-  );
-}
-
-function FooterLogo() {
-  return (
-    <div className="flex flex-col items-center text-center">
-      <Link
-        to="/"
-        aria-label="Eauphoria Scents home"
-        className="inline-flex flex-col items-center leading-none text-white"
-      >
-        <span className="relative font-serif text-3xl uppercase tracking-[0.12em] sm:text-4xl">
-          Eauphoria
-          <sup className="absolute -right-4 top-0 text-xs tracking-normal">
-            ®
-          </sup>
-        </span>
-        <span className="mt-2 font-serif text-sm uppercase tracking-[0.3em] text-white/85 sm:text-base">
-          Scents
-        </span>
-      </Link>
-      <span
-        aria-hidden="true"
-        className="mt-5 h-px w-28 bg-gradient-to-r from-transparent via-[#E0B790] to-transparent"
-      />
+          <label htmlFor="footer-newsletter-email" className="sr-only">
+            Email address
+          </label>
+          <input
+            id="footer-newsletter-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (subscribed) setSubscribed(false);
+            }}
+            placeholder="Enter your email address"
+            autoComplete="email"
+            className="min-w-0 flex-1 bg-transparent px-4 py-2 font-sans text-sm text-[#F9F6ED] placeholder:text-[#F9F6ED]/45 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="h-10 shrink-0 rounded-full bg-[#F9F6ED] px-6 font-sans text-sm text-[#06503A] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790]"
+          >
+            Subscribe
+          </button>
+        </form>
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-2 min-h-5 px-4 font-sans text-xs text-[#E0B790]"
+        >
+          {subscribed ? "Thanks for subscribing!" : ""}
+        </p>
+      </div>
     </div>
   );
 }
@@ -137,14 +114,59 @@ function Footer() {
   const info = { ...DEFAULT_CONTACT, ...(contact || {}) };
 
   return (
-    <FlowSection as="footer" className="bg-black text-white">
-      <Newsletter />
+    <FlowSection as="footer" className="bg-[#F9F6ED] px-3 pb-3 sm:px-6 sm:pb-6">
+      <div className="mx-auto max-w-[1280px] rounded-[28px] bg-[#06503A] px-5 py-12 text-[#F9F6ED] sm:rounded-[36px] md:px-14 md:py-16">
+        <Newsletter />
 
-      <div className="border-t border-white/15">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8 lg:px-12">
-          <FooterLogo />
+        <div className="mt-12 grid gap-12 border-t border-[#F9F6ED]/15 pt-12 lg:grid-cols-[1.1fr_2fr] lg:gap-16">
+          {/* Brand and contact */}
+          <div>
+            <Link
+              to="/"
+              aria-label="Eauphoria Scents home"
+              className="inline-flex flex-col leading-none text-[#F9F6ED] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E0B790]"
+            >
+              <span className="relative font-heading text-4xl font-normal tracking-tight">
+                Eauphoria
+                <sup className="absolute -right-4 top-0 font-sans text-xs tracking-normal">
+                  ®
+                </sup>
+              </span>
+              <span className="mt-1.5 font-sans text-sm text-[#F9F6ED]/60">
+                Scents
+              </span>
+            </Link>
 
-          <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1fr_1fr_1fr_1.3fr]">
+            <ul className="mt-8 space-y-3">
+              <li>
+                <a
+                  href={contactPhoneHref(info.phone)}
+                  className={`${linkClass} flex items-center gap-2.5`}
+                >
+                  <Phone
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-[#E0B790]"
+                  />
+                  {info.phone}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={contactEmailHref(info.email)}
+                  className={`${linkClass} flex items-center gap-2.5`}
+                >
+                  <Mail
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-[#E0B790]"
+                  />
+                  {info.email}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Link columns */}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
             {columns.map((column) => (
               <nav key={column.title} aria-label={column.title}>
                 <h3 className={columnTitleClass}>{column.title}</h3>
@@ -159,59 +181,27 @@ function Footer() {
                 </ul>
               </nav>
             ))}
-
-            <div>
-              <h3 className={columnTitleClass}>Contact with us</h3>
-              <ul className="mt-4 space-y-3">
-                <li>
-                  <a
-                    href={contactPhoneHref(info.phone)}
-                    className={`${linkClass} flex items-center gap-2.5`}
-                  >
-                    <Phone
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-[#E0B790]"
-                    />
-                    {info.phone}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={contactEmailHref(info.email)}
-                    className={`${linkClass} flex items-center gap-2.5`}
-                  >
-                    <Mail
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-[#E0B790]"
-                    />
-                    {info.email}
-                  </a>
-                </li>
-              </ul>
-            </div>
           </div>
         </div>
-      </div>
 
-      <div className="border-t border-white/15">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-4 sm:flex-row sm:justify-between sm:px-8 lg:px-12">
-          <p className="font-sans text-xs text-white/75">
+        <div className="mt-12 flex flex-col gap-4 border-t border-[#F9F6ED]/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-sans text-xs text-[#F9F6ED]/55">
             © {new Date().getFullYear()} Eauphoria Scents. All rights reserved.
           </p>
 
           <nav
             aria-label="Legal"
-            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2"
           >
             {POLICY_LINKS.map((l) => (
-              <Link key={l.to} to={l.to} className={linkClass}>
+              <Link key={l.to} to={l.to} className={`${linkClass} !text-xs`}>
                 {l.label}
               </Link>
             ))}
             <button
               type="button"
               onClick={openConsentSettings}
-              className={`${linkClass} cursor-pointer`}
+              className={`${linkClass} cursor-pointer !text-xs`}
             >
               Consent settings
             </button>

@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Clock,
-  Mail,
-  Phone,
-} from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import {
   DEFAULT_CONTACT,
   contactEmailHref,
@@ -42,9 +35,9 @@ const INITIAL_FORM = {
   message: "",
 };
 
-const labelClass = "mb-2 block font-sans text-xs font-medium text-neutral-800";
+const labelClass = "mb-2 block font-sans text-xs text-neutral-600";
 const fieldClass =
-  "w-full rounded-lg border border-[#E0B790]/40 bg-[#E0B790]/15 px-3.5 py-3 font-sans text-sm text-neutral-900 placeholder:text-neutral-400 outline-none transition focus:border-[#E0B790] focus:bg-white focus:ring-2 focus:ring-[#E0B790]/50";
+  "w-full rounded-xl border border-[#06503A]/15 bg-white px-4 py-3 font-sans text-sm text-neutral-900 placeholder:text-neutral-400 outline-none transition hover:border-[#06503A]/30 focus:border-[#06503A] focus:ring-4 focus:ring-[#06503A]/10";
 
 function Field({ label, id, children }) {
   return (
@@ -183,7 +176,7 @@ function Select({
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={handleKeyDown}
         className={`${fieldClass} flex items-center justify-between gap-3 text-left ${
-          open ? "border-[#E0B790] bg-white ring-2 ring-[#E0B790]/50" : ""
+          open ? "border-[#06503A] ring-4 ring-[#06503A]/10" : ""
         }`}
       >
         <span
@@ -191,27 +184,19 @@ function Select({
         >
           {selectedItem ? selectedItem.label : placeholder}
         </span>
-        <span
+        <ChevronDown
           aria-hidden="true"
-          className={`grid size-6 shrink-0 place-items-center rounded-full transition ${
-            open
-              ? "bg-[#06503A] text-[#F9F6ED]"
-              : "bg-[#E0B790]/40 text-[#06503A]"
+          className={`size-4 shrink-0 text-neutral-500 transition-transform duration-200 ${
+            open ? "rotate-180" : ""
           }`}
-        >
-          <ChevronDown
-            className={`size-3.5 transition-transform duration-200 ${
-              open ? "rotate-180" : ""
-            }`}
-          />
-        </span>
+        />
       </button>
 
       <ul
         id={`${id}-list`}
         role="listbox"
         aria-labelledby={id}
-        className={`absolute left-0 right-0 top-full z-20 mt-2 max-h-64 origin-top overflow-auto rounded-2xl border border-[#E0B790]/60 bg-[#F9F6ED] p-1.5 shadow-[0_18px_40px_-12px_rgba(6,80,58,0.3)] transition duration-150 ${
+        className={`absolute left-0 right-0 top-full z-20 mt-2 max-h-64 origin-top overflow-auto rounded-2xl border border-[#06503A]/10 bg-white p-1.5 shadow-[0_16px_40px_-16px_rgba(6,80,58,0.25)] transition duration-150 ${
           open
             ? "visible translate-y-0 scale-100 opacity-100"
             : "invisible -translate-y-1 scale-95 opacity-0"
@@ -230,7 +215,9 @@ function Select({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(item)}
               className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 font-sans text-sm transition-colors ${
-                isActive ? "bg-[#E0B790]/35 text-[#06503A]" : "text-neutral-800"
+                isActive
+                  ? "bg-[#06503A]/[0.06] text-[#06503A]"
+                  : "text-neutral-800"
               } ${isSelected ? "font-medium" : ""}`}
             >
               <span className={item.value === "" ? "text-neutral-500" : ""}>
@@ -257,31 +244,18 @@ export default function Contact() {
   const [status, setStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const contactCards = [
+  const contactDetails = [
     {
-      icon: Phone,
       title: info.phoneTitle,
-      lines: [
-        {
-          text: info.phone,
-          href: contactPhoneHref(info.phone),
-        },
-      ],
+      lines: [{ text: info.phone, href: contactPhoneHref(info.phone) }],
     },
     {
-      icon: Clock,
+      title: info.emailTitle,
+      lines: [{ text: info.email, href: contactEmailHref(info.email) }],
+    },
+    {
       title: info.hoursTitle,
       lines: [{ text: info.hoursWeekday }, { text: info.hoursWeekend }],
-    },
-    {
-      icon: Mail,
-      title: info.emailTitle,
-      lines: [
-        {
-          text: info.email,
-          href: contactEmailHref(info.email),
-        },
-      ],
     },
   ];
 
@@ -301,7 +275,7 @@ export default function Contact() {
       await submitContactInquiry(form);
       setForm(INITIAL_FORM);
       setStatus(
-        "Thank you — your message was sent. Our team will get back to you soon.",
+        "Thank you, your message was sent. Our team will get back to you soon.",
       );
     } catch (err) {
       setStatus(
@@ -315,188 +289,177 @@ export default function Contact() {
 
   return (
     <main className="min-h-screen bg-[#F9F6ED] text-neutral-900">
-      <div className="mx-auto max-w-5xl px-4 pb-20 pt-32 sm:px-8 sm:pb-28 sm:pt-40">
-        {/* Hero */}
-        <header>
-          <span className="inline-block rounded-full font-script text-xl font-medium text-sand">
-            {info.eyebrow}
-          </span>
-          <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
-            <h1 className="max-w-2xl font-heading text-5xl font-medium leading-[1.02] tracking-tighter text-[#06503A] sm:text-6xl lg:text-7xl">
+      <div className="mx-auto max-w-6xl px-5 pb-24 pt-32 sm:px-8 sm:pb-32 sm:pt-40">
+        <div className="grid items-start gap-14 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-24 lg:gap-y-16">
+          {/* Heading */}
+          <header className="lg:col-start-1 lg:row-start-1">
+            <p className="font-sans text-sm text-[#06503A]/60">
+              {info.eyebrow}
+            </p>
+            <h1 className="mt-4 font-heading text-4xl font-normal leading-[1.08] tracking-tight text-[#06503A] sm:text-5xl">
               {info.heading}
             </h1>
-            <p className="max-w-xs font-sans text-sm leading-relaxed text-neutral-700 md:text-right">
+            <p className="mt-5 max-w-sm font-sans text-sm leading-6 text-neutral-600">
               {info.subtext}
             </p>
-          </div>
-        </header>
+          </header>
 
-        {/* Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="mt-10 rounded-3xl border border-[#E0B790]/40 bg-white/50 p-5 sm:p-8"
-        >
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Your name" id="name">
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                autoComplete="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="Your full name"
-                className={fieldClass}
-              />
-            </Field>
-
-            <Field label="Email address" id="email">
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="you@example.com"
-                className={fieldClass}
-              />
-            </Field>
-
-            <Field label="Phone number (optional)" id="phone">
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                value={form.phone}
-                onChange={handleChange}
-                placeholder="For a call or WhatsApp reply"
-                className={fieldClass}
-              />
-            </Field>
-
-            <Field label="How can we help?" id="inquiryType">
-              <Select
-                id="inquiryType"
-                name="inquiryType"
-                required
-                value={form.inquiryType}
-                onChange={handleChange}
-                options={INQUIRY_TYPES}
-                placeholder="Choose a topic"
-              />
-            </Field>
-
-            <Field label="Scent profile you enjoy (optional)" id="scentProfile">
-              <Select
-                id="scentProfile"
-                name="scentProfile"
-                value={form.scentProfile}
-                onChange={handleChange}
-                options={SCENT_PROFILES}
-                placeholder="Select a scent family"
-                clearLabel="No preference"
-              />
-            </Field>
-
-            <Field
-              label="Product name or order number (optional)"
-              id="productOrOrder"
-            >
-              <input
-                id="productOrOrder"
-                name="productOrOrder"
-                type="text"
-                value={form.productOrOrder}
-                onChange={handleChange}
-                placeholder="What are you asking about?"
-                className={fieldClass}
-              />
-            </Field>
-
-            <div className="sm:col-span-2">
-              <Field label="Your message" id="message">
-                <textarea
-                  id="message"
-                  name="message"
-                  rows={5}
+          {/* Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          >
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Your name" id="name">
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
                   required
-                  value={form.message}
+                  autoComplete="name"
+                  value={form.name}
                   onChange={handleChange}
-                  placeholder="Tell us what you’re looking for, or share the notes and scents you usually enjoy."
-                  className={`${fieldClass} resize-y`}
+                  placeholder="Your full name"
+                  className={fieldClass}
                 />
               </Field>
-            </div>
-          </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-1.5">
+              <Field label="Email address" id="email">
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="you@example.com"
+                  className={fieldClass}
+                />
+              </Field>
+
+              <Field label="Phone number (optional)" id="phone">
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="For a call or WhatsApp reply"
+                  className={fieldClass}
+                />
+              </Field>
+
+              <Field label="How can we help?" id="inquiryType">
+                <Select
+                  id="inquiryType"
+                  name="inquiryType"
+                  required
+                  value={form.inquiryType}
+                  onChange={handleChange}
+                  options={INQUIRY_TYPES}
+                  placeholder="Choose a topic"
+                />
+              </Field>
+
+              <Field
+                label="Scent profile you enjoy (optional)"
+                id="scentProfile"
+              >
+                <Select
+                  id="scentProfile"
+                  name="scentProfile"
+                  value={form.scentProfile}
+                  onChange={handleChange}
+                  options={SCENT_PROFILES}
+                  placeholder="Select a scent family"
+                  clearLabel="No preference"
+                />
+              </Field>
+
+              <Field
+                label="Product name or order number (optional)"
+                id="productOrOrder"
+              >
+                <input
+                  id="productOrOrder"
+                  name="productOrOrder"
+                  type="text"
+                  value={form.productOrOrder}
+                  onChange={handleChange}
+                  placeholder="What are you asking about?"
+                  className={fieldClass}
+                />
+              </Field>
+
+              <div className="sm:col-span-2">
+                <Field label="Your message" id="message">
+                  <textarea
+                    id="message"
+                    name="message"
+                    rows={6}
+                    required
+                    value={form.message}
+                    onChange={handleChange}
+                    placeholder="Tell us what you’re looking for, or share the notes and scents you usually enjoy."
+                    className={`${fieldClass} resize-y`}
+                  />
+                </Field>
+              </div>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center gap-4">
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-full bg-[#06503A] px-6 py-3 font-sans text-sm font-medium text-white transition hover:bg-[#06503A]/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790] disabled:opacity-60"
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-[#06503A] pl-7 pr-6 font-sans text-sm text-[#F9F6ED] transition-colors hover:bg-[#083f30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06503A] disabled:opacity-60"
               >
                 {submitting ? "Sending…" : "Send inquiry"}
+                <ArrowUpRight aria-hidden="true" className="size-4" />
               </button>
-              <span
-                aria-hidden="true"
-                className="grid size-11 place-items-center rounded-full bg-[#06503A] text-[#F9F6ED]"
+              <p
+                role="status"
+                aria-live="polite"
+                className="font-sans text-xs text-[#06503A]"
               >
-                <ArrowUpRight className="size-4" />
-              </span>
+                {status}
+              </p>
             </div>
-            <p
-              role="status"
-              aria-live="polite"
-              className="font-sans text-xs text-[#06503A]"
-            >
-              {status}
-            </p>
-          </div>
-        </form>
+          </form>
 
-        {/* Divider */}
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-14 h-px max-w-xl bg-gradient-to-r from-transparent via-[#E0B790] to-transparent"
-        />
-
-        {/* Contact info */}
-        <section
-          aria-label="Other ways to reach us"
-          className="mt-12 grid gap-10 text-center sm:grid-cols-3"
-        >
-          {contactCards.map(({ icon: Icon, title, lines }) => (
-            <div key={title} className="flex flex-col items-center">
-              <span className="grid size-14 place-items-center rounded-full bg-[#E0B790]/30 text-[#06503A]">
-                <Icon aria-hidden="true" className="size-5" />
-              </span>
-              <h2 className="mt-5 font-heading text-lg font-medium text-[#06503A]">
-                {title}
-              </h2>
-              <ul className="mt-2 space-y-1 font-sans text-sm text-neutral-700">
-                {lines.map(({ text, href }) => (
-                  <li key={text}>
-                    {href ? (
-                      <a
-                        href={href}
-                        className="transition hover:text-[#06503A]"
-                      >
-                        {text}
-                      </a>
-                    ) : (
-                      text
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
+          {/* Contact details */}
+          <section
+            aria-label="Other ways to reach us"
+            className="lg:col-start-1 lg:row-start-2"
+          >
+            <dl className="divide-y divide-[#06503A]/10 border-y border-[#06503A]/10">
+              {contactDetails.map(({ title, lines }) => (
+                <div key={title} className="py-5">
+                  <dt className="font-sans text-xs text-neutral-500">
+                    {title}
+                  </dt>
+                  <dd className="mt-1.5 space-y-0.5 font-sans text-sm text-neutral-800">
+                    {lines.map(({ text, href }) => (
+                      <div key={text}>
+                        {href ? (
+                          <a
+                            href={href}
+                            className="transition-colors hover:text-[#06503A]"
+                          >
+                            {text}
+                          </a>
+                        ) : (
+                          text
+                        )}
+                      </div>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
       </div>
     </main>
   );

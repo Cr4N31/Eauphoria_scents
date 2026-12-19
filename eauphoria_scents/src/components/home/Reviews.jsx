@@ -1,20 +1,19 @@
 import { useRef } from "react";
-import { DEFAULT_REVIEW_THEMES, useStore } from "../../context/StoreContext";
+import { useStore } from "../../context/StoreContext";
 
-function Stars({ rating, color }) {
+function Stars({ rating, className = "" }) {
   return (
     <div
       role="img"
       aria-label={`${rating} out of 5 stars`}
-      className="flex gap-1"
-      style={{ color }}
+      className={`flex gap-0.5 text-[#06503A] ${className}`}
     >
       {Array.from({ length: 5 }).map((_, i) => (
         <svg
           key={i}
           aria-hidden="true"
           viewBox="0 0 20 20"
-          className={`h-3.5 w-3.5 fill-current ${i < rating ? "" : "opacity-25"}`}
+          className={`h-3.5 w-3.5 fill-current ${i < rating ? "" : "opacity-20"}`}
         >
           <path d="M10 1.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L1.4 7.8l6-.8L10 1.5z" />
         </svg>
@@ -23,27 +22,26 @@ function Stars({ rating, color }) {
   );
 }
 
-function Avatar({ src, name, theme }) {
-  const initials = name
+function Avatar({ src, name }) {
+  const initials = String(name || "")
     .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
     .map((n) => n[0])
-    .join("");
+    .join("")
+    .toUpperCase();
 
   return src ? (
     <img
       src={src}
       alt=""
       loading="lazy"
-      className="h-10 w-10 rounded-full object-cover ring-2 ring-white/70"
+      className="h-10 w-10 rounded-full object-cover"
     />
   ) : (
     <span
       aria-hidden="true"
-      className="flex h-10 w-10 items-center justify-center rounded-full text-xs font-medium"
-      style={{
-        backgroundColor: `${theme.accent}20`,
-        color: theme.ink,
-      }}
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-[#06503A]/10 text-xs font-medium text-[#06503A]"
     >
       {initials}
     </span>
@@ -56,7 +54,7 @@ function ArrowButton({ direction, onClick }) {
       type="button"
       onClick={onClick}
       aria-label={direction === "prev" ? "Previous reviews" : "Next reviews"}
-      className="flex h-10 w-10 items-center justify-center rounded-full border border-[#06503A]/25 text-[#06503A] transition-colors hover:bg-[#06503A] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06503A]"
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-[#06503A]/20 text-[#06503A] transition-colors hover:bg-[#06503A] hover:text-[#F8F0E4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06503A]"
     >
       <svg
         aria-hidden="true"
@@ -88,27 +86,42 @@ function Reviews() {
     });
   };
 
+  const count = reviews.length;
+  const average = count
+    ? (
+        reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / count
+      ).toFixed(1)
+    : null;
+
   return (
     <section
       aria-labelledby="reviews-heading"
-      className="rounded-t-4xl bg-[#F9F6ED] px-6 py-16 sm:px-10 md:py-24 lg:px-16"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse at 12% 14%, rgba(224,183,144,0.38) 0%, transparent 42%), radial-gradient(ellipse at 88% 18%, rgba(227,237,240,0.58) 0%, transparent 42%), radial-gradient(ellipse at 48% 100%, rgba(229,238,227,0.62) 0%, transparent 50%), linear-gradient(120deg, #f9f6ed, #e8e3d6)",
-      }}
+      className="rounded-t-4xl bg-[#F8F0E4] px-5 py-16 sm:px-10 md:py-24 lg:px-16"
     >
       <div className="mx-auto max-w-[1240px]">
-        {/* Heading */}
-        <div className="text-center">
-          <span className="block font-script text-4xl leading-none text-[#8A6234] sm:text-5xl">
-            Our Client Reviews
-          </span>
-          <h1
-            id="reviews-heading"
-            className="mt-3 font-heading text-3xl font-medium uppercase tracking-[0.02em] text-[#06503A] sm:text-4xl md:text-5xl"
+        {/* Heading and controls */}
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <h1
+              id="reviews-heading"
+              className="font-heading text-4xl uppercase font-normal leading-[1.05] tracking-tight text-[#06503A] md:text-5xl"
+            >
+              What clients say about us
+            </h1>
+            {average && (
+              <p className="mt-4 flex items-center gap-2.5 font-sans text-sm text-[#06503A]/70">
+                <Stars rating={Math.round(Number(average))} />
+                {average} from {count} {count === 1 ? "review" : "reviews"}
+              </p>
+            )}
+          </div>
+
+          <div
+            className={`flex shrink-0 gap-2 ${count <= 2 ? "sm:hidden" : ""}`}
           >
-            What Clients Say About Us
-          </h1>
+            <ArrowButton direction="prev" onClick={() => scrollByPage(-1)} />
+            <ArrowButton direction="next" onClick={() => scrollByPage(1)} />
+          </div>
         </div>
 
         {/* Horizontal scroller */}
@@ -117,51 +130,29 @@ function Reviews() {
           tabIndex={0}
           role="region"
           aria-label="Client reviews"
-          className="reviews-scroller -mx-6 mt-12 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth px-6 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]/40 sm:-mx-10 sm:px-10 lg:mx-0 lg:px-0"
-          style={{ scrollbarWidth: "none", scrollPaddingInline: "1.5rem" }}
+          className="-mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]/40 sm:-mx-10 sm:gap-5 sm:px-10 lg:mx-0 lg:px-0"
+          style={{ scrollbarWidth: "none", scrollPaddingInline: "1.25rem" }}
         >
-          {reviews.map((r, index) => {
-            const theme =
-              r.theme ||
-              DEFAULT_REVIEW_THEMES[index % DEFAULT_REVIEW_THEMES.length];
-            return (
-              <figure
-                key={r.id || r.name}
-                className="flex min-h-[250px] shrink-0 basis-[86%] snap-start flex-col justify-between overflow-hidden rounded-2xl border border-black/5 p-6 shadow-[0_18px_40px_-28px_rgba(53,47,37,0.45)] sm:basis-[calc(50%-12px)] sm:p-8"
-                style={{
-                  background: theme.background,
-                  color: theme.ink,
-                }}
-              >
-                <div>
-                  <div className="flex items-start justify-between">
-                    <Stars rating={r.rating} color={theme.accent} />
-                    <span
-                      aria-hidden="true"
-                      className="-mt-3 font-serif text-6xl leading-none opacity-35"
-                      style={{ color: theme.accent }}
-                    >
-                      “
-                    </span>
-                  </div>
-                  <blockquote className="mt-2 max-w-[46ch] font-['Inter',sans-serif] text-sm leading-[1.8] sm:text-[15px]">
-                    {r.text}
-                  </blockquote>
-                </div>
+          {reviews.map((r) => (
+            <figure
+              key={r.id || r.name}
+              className="flex min-h-[280px] shrink-0 basis-[86%] snap-start flex-col justify-between rounded-[28px] bg-white/60 p-7 sm:basis-[calc(50%-10px)] sm:p-9"
+            >
+              <div>
+                <Stars rating={r.rating} />
+                <blockquote className="mt-6 max-w-[34ch] font-heading text-2xl leading-[1.3] text-[#06503A] sm:text-[28px]">
+                  {r.text}
+                </blockquote>
+              </div>
 
-                <figcaption className="mt-7 flex items-center gap-3 border-t border-current/15 pt-5 font-['Inter',sans-serif]">
-                  <Avatar src={r.avatar} name={r.name} theme={theme} />
-                  <span className="text-sm font-medium">{r.name}</span>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
-
-        {/* Controls */}
-        <div className="mt-8 flex justify-center gap-3">
-          <ArrowButton direction="prev" onClick={() => scrollByPage(-1)} />
-          <ArrowButton direction="next" onClick={() => scrollByPage(1)} />
+              <figcaption className="mt-8 flex items-center gap-3">
+                <Avatar src={r.avatar} name={r.name} />
+                <span className="font-sans text-sm text-neutral-800">
+                  {r.name}
+                </span>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </div>
     </section>
