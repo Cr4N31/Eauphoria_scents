@@ -718,12 +718,35 @@ function CollectionModal({ initialCollection, onClose, onSave }) {
   );
 }
 
+async function compressReviewProof(file) {
+  if (!file) throw new Error("Choose a proof photo.");
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Proof photo must be 8MB or smaller.");
+  }
+  if (!String(file.type || "").startsWith("image/")) {
+    throw new Error("Proof must be an image file.");
+  }
+
+  const compressed = await compressImageFile(file, 1200, 0.76);
+  if (!compressed) throw new Error("Could not read that image.");
+  if (compressed.length > 700_000) {
+    const tighter = await compressImageFile(file, 960, 0.62);
+    if (!tighter || tighter.length > 700_000) {
+      throw new Error(
+        "Proof photo is too large after compression. Try a smaller image.",
+      );
+    }
+    return tighter;
+  }
+  return compressed;
+}
+
 function ReviewModal({ initialReview, onClose, onSave }) {
   const [form, setForm] = useState(() => ({
     name: initialReview?.name || "",
     rating: initialReview?.rating ?? 5,
     text: initialReview?.text || "",
-    avatar: initialReview?.avatar || "",
+    screenshot: initialReview?.screenshot || "",
     themeIndex: Math.max(
       0,
       DEFAULT_REVIEW_THEMES.findIndex(
@@ -731,19 +754,20 @@ function ReviewModal({ initialReview, onClose, onSave }) {
       ),
     ),
   }));
-  const [photoName, setPhotoName] = useState("");
+  const [proofName, setProofName] = useState("");
+  const [proofError, setProofError] = useState("");
 
-  const handlePhotoUpload = async (event) => {
+  const handleProofUpload = async (event) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
+    setProofError("");
     try {
-      const compressed = await compressImageFile(file, 320, 0.8);
-      if (compressed) {
-        setForm((prev) => ({ ...prev, avatar: compressed }));
-        setPhotoName(file.name);
-      }
-    } catch {
-      // Ignore unreadable files
+      const compressed = await compressReviewProof(file);
+      setForm((prev) => ({ ...prev, screenshot: compressed }));
+      setProofName(file.name);
+    } catch (err) {
+      setProofError(err?.message || "Could not upload that proof photo.");
     }
   };
 
@@ -756,7 +780,7 @@ function ReviewModal({ initialReview, onClose, onSave }) {
       name: form.name,
       rating: form.rating,
       text: form.text,
-      avatar: form.avatar,
+      screenshot: form.screenshot,
       theme: {
         background: selectedTheme.background,
         accent: selectedTheme.accent,
@@ -837,47 +861,51 @@ function ReviewModal({ initialReview, onClose, onSave }) {
           </div>
 
           <div className="block font-sans text-xs text-[#06503A]/80">
-            <span>Client photo (optional)</span>
+            <span>Proof photo</span>
             <div className="mt-1.5 flex flex-wrap items-center gap-3">
-              {form.avatar ? (
+              {form.screenshot ? (
                 <img
-                  src={form.avatar}
-                  alt={form.name || "Client avatar"}
-                  className="size-10 rounded-full border border-[#06503A]/15 object-cover"
+                  src={form.screenshot}
+                  alt="Proof photo preview"
+                  className="h-16 w-12 rounded-lg border border-[#06503A]/15 object-cover object-top"
                 />
               ) : (
-                <span className="grid size-10 place-items-center rounded-full bg-[#F9F6ED] text-xs font-semibold text-[#06503A]">
-                  {getInitials(form.name || "EA")}
+                <span className="grid h-16 w-12 place-items-center rounded-lg bg-[#F9F6ED] text-[10px] text-[#06503A]/50">
+                  Photo
                 </span>
               )}
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#06503A]/20 bg-[#F9F6ED]/70 px-4 py-2 font-sans text-xs font-semibold text-[#06503A] transition hover:bg-[#06503A] hover:text-white">
                 <Upload className="size-3.5" />
-                Upload photo
+                {form.screenshot ? "Replace proof photo" : "Upload proof photo"}
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={handlePhotoUpload}
+                  onChange={handleProofUpload}
                   className="sr-only"
                 />
               </label>
-              {form.avatar && (
+              {form.screenshot && (
                 <button
                   type="button"
                   onClick={() => {
-                    setForm((prev) => ({ ...prev, avatar: "" }));
-                    setPhotoName("");
+                    setForm((prev) => ({ ...prev, screenshot: "" }));
+                    setProofName("");
+                    setProofError("");
                   }}
                   className="text-xs text-red-600 hover:underline"
                 >
                   Remove
                 </button>
               )}
-              {photoName && (
+              {proofName && (
                 <span className="truncate text-[11px] text-[#06503A]/55">
-                  {photoName}
+                  {proofName}
                 </span>
               )}
             </div>
+            {proofError && (
+              <p className="mt-2 text-[11px] text-red-600">{proofError}</p>
+            )}
           </div>
 
           <div>
@@ -3980,11 +4008,7 @@ function Admin() {
                 </div>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {reviews.map((review, idx) => {
-                    const theme =
-                      review.theme ||
-                      DEFAULT_REVIEW_THEMES[idx % DEFAULT_REVIEW_THEMES.length];
-                    return (
+                  {reviews.map((review) => (
                       <article
                         key={review.id}
                         className="flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-[0_6px_20px_-14px_rgba(0,0,0,0.12)]"
@@ -3992,23 +4016,6 @@ function Admin() {
                         <div>
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3">
-                              {review.avatar ? (
-                                <img
-                                  src={review.avatar}
-                                  alt={review.name}
-                                  className="size-10 shrink-0 rounded-full object-cover ring-2 ring-[#F9F6ED]"
-                                />
-                              ) : (
-                                <span
-                                  className="grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold"
-                                  style={{
-                                    backgroundColor: `${theme.accent}20`,
-                                    color: theme.ink,
-                                  }}
-                                >
-                                  {getInitials(review.name)}
-                                </span>
-                              )}
                               <div>
                                 <h3 className="font-sans text-sm font-semibold text-[#14231d]">
                                   {review.name}
@@ -4028,6 +4035,13 @@ function Admin() {
                               </div>
                             </div>
                           </div>
+                          {review.screenshot ? (
+                            <img
+                              src={review.screenshot}
+                              alt={`Proof photo from ${review.name}`}
+                              className="mt-3 h-28 w-full rounded-xl object-cover object-top"
+                            />
+                          ) : null}
                           <p className="mt-3 text-xs leading-relaxed text-neutral-600">
                             &ldquo;{review.text}&rdquo;
                           </p>
@@ -4059,8 +4073,7 @@ function Admin() {
                           </button>
                         </div>
                       </article>
-                    );
-                  })}
+                  ))}
                 </div>
               )}
             </div>

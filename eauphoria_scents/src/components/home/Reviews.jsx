@@ -44,31 +44,28 @@ function ArrowButton({ direction, onClick, className = "" }) {
   );
 }
 
-// A review can carry a customer screenshot (WhatsApp, DM, Instagram).
-// Without one, it falls back to a text card in the same shape.
 function ProofCard({ review }) {
   const { name, city, product, text, rating, screenshot } = review;
   const caption = [name, city, product].filter(Boolean).join(" · ");
 
   return (
     <figure className="m-0 shrink-0 basis-[82%] snap-start sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]">
-      {screenshot ? (
-        <div className="aspect-[3/4] overflow-hidden rounded-[20px] bg-[#EFE9DA]">
-          <img
-            src={screenshot}
-            alt={`Message from ${name}${product ? ` about ${product}` : ""}`}
-            loading="lazy"
-            className="size-full object-cover object-top"
-          />
-        </div>
-      ) : (
-        <div className="flex aspect-[3/4] flex-col justify-between rounded-[20px] bg-[#EFE9DA] p-7">
-          {rating ? <Stars rating={rating} /> : <span />}
-          <blockquote className="font-serif text-2xl leading-[1.3] text-[#06503A]">
-            {text}
-          </blockquote>
-        </div>
-      )}
+      <div className="flex aspect-[3/4] flex-col justify-between rounded-[20px] bg-[#EFE9DA] p-7">
+        {rating ? <Stars rating={rating} /> : <span />}
+        {screenshot ? (
+          <div className="my-4 min-h-0 flex-1 overflow-hidden rounded-xl">
+            <img
+              src={screenshot}
+              alt={`Proof from ${name}${product ? ` about ${product}` : ""}`}
+              loading="lazy"
+              className="size-full object-cover object-top"
+            />
+          </div>
+        ) : null}
+        <blockquote className="font-serif text-2xl leading-[1.3] text-[#06503A]">
+          {text}
+        </blockquote>
+      </div>
 
       <figcaption className="mt-3.5 font-sans text-[13px] text-[#5b5a52]">
         {caption}

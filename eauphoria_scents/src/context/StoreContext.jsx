@@ -1083,7 +1083,8 @@ export function StoreProvider({ children }) {
         const newReview = {
           id,
           name: cleanName,
-          avatar: (review.avatar || "").trim(),
+          avatar: "",
+          screenshot: String(review.screenshot || "").trim(),
           rating: Math.min(5, Math.max(1, Number(review.rating) || 5)),
           text: review.text.trim(),
           theme: {
@@ -1103,10 +1104,11 @@ export function StoreProvider({ children }) {
         const next = {
           ...current,
           name: (updates.name ?? current.name).trim(),
-          avatar:
-            updates.avatar !== undefined
-              ? updates.avatar.trim()
-              : current.avatar || "",
+          avatar: "",
+          screenshot:
+            updates.screenshot !== undefined
+              ? String(updates.screenshot || "").trim()
+              : current.screenshot || "",
           rating: Math.min(
             5,
             Math.max(1, Number(updates.rating ?? current.rating) || 5),
