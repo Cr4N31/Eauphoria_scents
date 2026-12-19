@@ -8,6 +8,8 @@ import {
   useStore,
 } from "../context/StoreContext";
 import FlowSection from "./FlowSection";
+import { POLICY_LINKS } from "../data/siteInfo";
+import { openConsentSettings } from "../utils/consent";
 
 const columns = [
   {
@@ -35,7 +37,6 @@ const columns = [
       { name: "FAQ", href: "/faq" },
       { name: "Contact", href: "/contact" },
       { name: "Customer service", href: "/customer-service" },
-      { name: "Privacy policy", href: "/privacy-policy" },
     ],
   },
 ];
@@ -192,10 +193,30 @@ function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/15 px-4 py-4 text-center">
-        <p className="font-sans text-xs text-white/75">
-          © {new Date().getFullYear()} Eauphoria Scents. All rights reserved.
-        </p>
+      <div className="border-t border-white/15">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-4 sm:flex-row sm:justify-between sm:px-8 lg:px-12">
+          <p className="font-sans text-xs text-white/75">
+            © {new Date().getFullYear()} Eauphoria Scents. All rights reserved.
+          </p>
+
+          <nav
+            aria-label="Legal"
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+          >
+            {POLICY_LINKS.map((l) => (
+              <Link key={l.to} to={l.to} className={linkClass}>
+                {l.label}
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={openConsentSettings}
+              className={`${linkClass} cursor-pointer`}
+            >
+              Consent settings
+            </button>
+          </nav>
+        </div>
       </div>
     </FlowSection>
   );

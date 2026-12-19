@@ -4,6 +4,11 @@ import Shop from "./pages/Shop";
 import Guide from "./pages/Guide";
 import Contact from "./pages/Contact";
 import TrackOrder from "./pages/TrackOrder";
+import PersonalData from "./pages/PersonalData";
+import ConsentPolicy from "./pages/ConsentPolicy";
+import CustomerService from "./pages/CustomerService";
+import FAQ from "./pages/FAQ";
+import ConsentPanel from "./pages/ConsentPanel";
 import Footer from "./shared/Footer";
 import { Routes, Route } from "react-router";
 import { CartProvider } from "./context/CartContext";
@@ -106,7 +111,12 @@ function App() {
             <Route path="/contact" element={<Contact />} />
             <Route path="/track-order" element={<TrackOrder />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/privacy" element={<PersonalData />} />
+            <Route path="/consent" element={<ConsentPolicy />} />
+            <Route path="/customer-service" element={<CustomerService />} />
+            <Route path="/faq" element={<FAQ />} />
           </Routes>
+          <ConsentPanel />
         </div>
         {showSiteChrome && <Footer />}
         {transition.phase !== "idle" && (

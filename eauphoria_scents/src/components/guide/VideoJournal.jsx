@@ -1,23 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 /*
-  VideoJournal
-  Drop it into the Guide page between the "three acts" sections and the newsletter.
-  React + Tailwind v4. Heading font assumes Cormorant Garamond is already loaded.
+  VideoJournal (minimal restyle)
+  Same props as before, so Guide.jsx needs no changes:
+    <VideoJournal videos={guideVideos} />
 
-  Each video:
+  Video shape:
   {
-    id: "unique-key",
-    title: "How to make your fragrance last all day",
-    description: "Optional, featured video only",
+    id, title, description,
     platform: "tiktok" | "instagram" | "file",
-    videoId: "7301234567890123456",   // TikTok video id, or Instagram reel shortcode
-    src: "/videos/lasting.mp4",       // only for platform "file"
-    url: "https://www.tiktok.com/@handle/video/...", // opens the original post
-    thumbnail: "/videos/lasting.jpg", // 9:16 still, exported once per video
-    duration: "0:48",
+    videoId,   // TikTok id or Instagram shortcode
+    src,       // platform "file" only
+    url,       // link to the original post
+    thumbnail, // 9:16 still
+    duration,  // "0:48"
   }
-  The first item is the featured video.
+  The first item is selected on load. Videos play inline on the stage.
 */
 
 const SOCIALS = {
@@ -32,11 +30,14 @@ const PLATFORM_LABEL = {
 };
 
 const FALLBACKS = [
-  "from-[#2c6b55] to-[#0b2a21]",
-  "from-[#7b4a1a] to-[#2a1707]",
-  "from-[#1d5d73] to-[#0a222b]",
-  "from-[#5a1a1a] to-[#1f0707]",
+  "from-[#3d7a65] to-[#12372c]",
+  "from-[#8a6a45] to-[#2e2214]",
+  "from-[#3b7384] to-[#12303a]",
+  "from-[#7a4a4a] to-[#2a1616]",
 ];
+
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0B790]";
 
 function PlayIcon({ className = "" }) {
   return (
@@ -51,11 +52,63 @@ function PlayIcon({ className = "" }) {
   );
 }
 
-function Thumb({ video, index, className = "", children }) {
+function CloseIcon({ className = "" }) {
   return (
-    <div
-      className={`relative aspect-[9/16] w-full overflow-hidden bg-gradient-to-b ${FALLBACKS[index % FALLBACKS.length]} ${className}`}
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className={className}
     >
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+function TikTokIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4 shrink-0 fill-current"
+    >
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .56.04.82.12V9.01a6.27 6.27 0 0 0-.82-.05A6.34 6.34 0 0 0 3.15 15.3a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.73a8.18 8.18 0 0 0 4.76 1.52V6.84a4.84 4.84 0 0 1-1-.15Z" />
+    </svg>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4 shrink-0 fill-none stroke-current"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function canEmbed(video) {
+  return video.platform === "file"
+    ? Boolean(video.src)
+    : Boolean(video.videoId);
+}
+
+function Poster({ video, index }) {
+  return (
+    <>
+      <div
+        className={`absolute inset-0 bg-gradient-to-b ${FALLBACKS[index % FALLBACKS.length]}`}
+      />
       {video.thumbnail && (
         <img
           src={video.thumbnail}
@@ -65,305 +118,246 @@ function Thumb({ video, index, className = "", children }) {
           className="absolute inset-0 h-full w-full object-cover"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-      {children}
-    </div>
+    </>
   );
 }
 
-function Player({ video, onClose }) {
-  const closeRef = useRef(null);
-
-  useEffect(() => {
-    const previous = document.activeElement;
-    closeRef.current?.focus();
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-      previous?.focus?.();
-    };
-  }, [onClose]);
-
-  let media;
+function Media({ video }) {
   if (video.platform === "file") {
-    media = (
+    return (
       <video
+        key={video.id}
         src={video.src}
+        poster={video.thumbnail || undefined}
         controls
         autoPlay
         playsInline
-        className="h-full w-full bg-black"
-      />
-    );
-  } else {
-    const src =
-      video.platform === "tiktok"
-        ? `https://www.tiktok.com/player/v1/${video.videoId}?autoplay=1&description=0`
-        : `https://www.instagram.com/reel/${video.videoId}/embed`;
-    media = (
-      <iframe
-        src={src}
-        title={video.title}
-        allow="autoplay; fullscreen; encrypted-media"
-        allowFullScreen
-        className="h-full w-full border-0 bg-black"
+        className="absolute inset-0 h-full w-full bg-black object-cover"
       />
     );
   }
 
+  const src =
+    video.platform === "tiktok"
+      ? `https://www.tiktok.com/player/v1/${video.videoId}?autoplay=1&description=0`
+      : `https://www.instagram.com/reel/${video.videoId}/embed`;
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={video.title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="relative aspect-[9/16] h-[85vh] max-h-[860px] max-w-full"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {media}
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Close video"
-          className="absolute -top-12 right-0 flex h-11 w-11 items-center justify-center text-[#F9F6ED] hover:text-[#E0B790] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0B790]"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-6 w-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            aria-hidden="true"
-          >
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
-      </div>
-    </div>
+    <iframe
+      key={video.id}
+      src={src}
+      title={video.title}
+      allow="autoplay; fullscreen; encrypted-media"
+      allowFullScreen
+      className="absolute inset-0 h-full w-full border-0 bg-black"
+    />
   );
 }
 
-export default function VideoJournal({
-  videos = [],
-  socials = SOCIALS,
-}) {
-  const [active, setActive] = useState(null);
+function Meta({ video }) {
+  return (
+    <>
+      {PLATFORM_LABEL[video.platform] || "Video"}
+      {video.duration ? (
+        <>
+          <span className="ml-2 text-[#F9F6ED]/40">/</span>
+          <span className="ml-2">{video.duration}</span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export default function VideoJournal({ videos = [], socials = SOCIALS }) {
+  const [activeId, setActiveId] = useState(null);
+  const [playing, setPlaying] = useState(false);
+
   if (!videos.length) return null;
-  const [featured, ...rest] = videos;
+
+  // Falls back to the first video if the selected one is removed live.
+  const index = Math.max(
+    0,
+    videos.findIndex((v) => v.id === activeId),
+  );
+  const current = videos[index];
+  const embeddable = canEmbed(current);
+  const platformName =
+    current.platform === "instagram" ? "Instagram" : "TikTok";
+
+  const select = (id) => {
+    setActiveId(id);
+    setPlaying(false);
+  };
 
   return (
     <section
       id="videos"
       aria-labelledby="video-journal-title"
-      className="bg-[#06503A] text-[#F9F6ED]"
+      className="px-3 py-3 sm:px-6 sm:py-6"
     >
-      <div className="mx-auto max-w-[1440px] px-5 py-12 md:px-12 md:py-[72px]">
-        <div className="mb-8 flex flex-col gap-4 md:mb-11 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="mb-3 text-[10px] uppercase tracking-[0.22em] text-[#E0B790] md:text-[11px]">
-              The video journal
-            </p>
-            <h2
-              id="video-journal-title"
-              className="font-['Cormorant_Garamond'] text-[40px] font-medium leading-[1.05] md:text-[52px]"
-            >
-              Hear it, then wear it.
-            </h2>
-          </div>
-          <p className="max-w-[380px] text-sm leading-7 text-[#e9e4d4]">
+      <div className="mx-auto max-w-[1280px] rounded-[28px] bg-[#06503A] px-5 py-10 text-[#F9F6ED] sm:rounded-[36px] md:px-14 md:py-16">
+        <div className="mb-10 flex flex-col gap-4 md:mb-14 md:flex-row md:items-end md:justify-between">
+          <h2
+            id="video-journal-title"
+            className="font-['Cormorant_Garamond'] text-[38px] font-normal leading-[1.05] md:text-[52px]"
+          >
+            Hear it, then wear it.
+          </h2>
+          <p className="max-w-[360px] text-sm leading-6 text-[#F9F6ED]/65">
             Short, honest conversations about fragrance: what to try, how to
-            wear it, and what to skip. New videos every week.
+            wear it, and what to skip.
           </p>
         </div>
 
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-start">
-          {/* Featured */}
-          <div className="w-full lg:w-[340px] lg:shrink-0">
-            <button
-              type="button"
-              onClick={() => setActive(featured)}
-              aria-label={`Play video: ${featured.title}`}
-              className="group block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E0B790]"
-            >
-              <Thumb
-                video={featured}
-                index={0}
-                className="max-h-[560px] sm:max-h-none"
-              >
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F9F6ED]/90 text-[#06503A] transition-transform group-hover:scale-105">
-                    <PlayIcon className="ml-1 h-6 w-6" />
+        <div className="grid gap-10 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-16">
+          {/* Stage */}
+          <div className="mx-auto w-full max-w-[300px] sm:max-w-[340px] lg:mx-0">
+            <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] bg-black ring-1 ring-[#F9F6ED]/10">
+              {playing && embeddable ? (
+                <Media video={current} />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => embeddable && setPlaying(true)}
+                  disabled={!embeddable}
+                  aria-label={`Play video: ${current.title}`}
+                  className={`group absolute inset-0 block h-full w-full ${FOCUS}`}
+                >
+                  <Poster video={current} index={index} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F9F6ED]/90 text-[#06503A] backdrop-blur transition-transform motion-safe:group-hover:scale-105">
+                      <PlayIcon className="ml-0.5 h-5 w-5" />
+                    </span>
                   </span>
-                </span>
-              </Thumb>
-            </button>
+                  {current.duration && (
+                    <span className="absolute bottom-4 left-4 rounded-full bg-black/35 px-2.5 py-1 text-[11px] text-[#F9F6ED] backdrop-blur">
+                      {current.duration}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="mb-4 flex items-center gap-3">
-              <span className="bg-[#E0B790] px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-[#1c1c1c]">
-                Featured
-              </span>
-              <span className="text-xs text-[#e9e4d4]">
-                {PLATFORM_LABEL[featured.platform]} · {featured.duration}
-              </span>
-            </div>
-            <h3 className="mb-4 font-['Cormorant_Garamond'] text-[30px] font-medium leading-[1.1] md:text-[40px]">
-              {featured.title}
+          {/* Details and list */}
+          <div className="min-w-0">
+            <p className="text-xs text-[#F9F6ED]/60">
+              <Meta video={current} />
+            </p>
+            <h3 className="mt-3 max-w-[520px] font-['Cormorant_Garamond'] text-[30px] font-normal leading-[1.1] md:text-[40px]">
+              {current.title}
             </h3>
-            {featured.description && (
-              <p className="mb-7 max-w-[520px] text-sm leading-7 text-[#e9e4d4]">
-                {featured.description}
+            {current.description && (
+              <p className="mt-4 max-w-[480px] text-sm leading-6 text-[#F9F6ED]/70">
+                {current.description}
               </p>
             )}
-            <div className="mb-12 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => setActive(featured)}
-                className="inline-flex min-h-12 items-center justify-center gap-2.5 bg-[#E0B790] px-6 text-xs uppercase tracking-[0.16em] text-[#1c1c1c] hover:bg-[#ebc9a6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F9F6ED]"
-              >
-                <PlayIcon className="h-3.5 w-3.5" />
-                Play video
-              </button>
-              {featured.url && featured.platform !== "file" && (
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              {embeddable && (
+                <button
+                  type="button"
+                  onClick={() => setPlaying((p) => !p)}
+                  className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#F9F6ED] px-6 text-sm text-[#06503A] transition-colors hover:bg-white ${FOCUS}`}
+                >
+                  {playing ? (
+                    <>
+                      <CloseIcon className="h-3.5 w-3.5" />
+                      Close
+                    </>
+                  ) : (
+                    <>
+                      <PlayIcon className="h-3 w-3" />
+                      Play
+                    </>
+                  )}
+                </button>
+              )}
+              {current.url && current.platform !== "file" && (
                 <a
-                  href={featured.url}
+                  href={current.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-12 items-center justify-center border border-[#E0B790] px-6 text-xs uppercase tracking-[0.16em] text-[#E0B790] hover:bg-[#E0B790]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F9F6ED]"
+                  className={`inline-flex h-11 items-center justify-center rounded-full border border-[#F9F6ED]/25 px-6 text-sm text-[#F9F6ED] transition-colors hover:bg-[#F9F6ED]/10 ${FOCUS}`}
                 >
-                  Watch on{" "}
-                  {featured.platform === "instagram" ? "Instagram" : "TikTok"}
+                  Watch on {platformName}
                 </a>
               )}
             </div>
 
-            {rest.length > 0 && (
-              <>
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="text-[10px] uppercase tracking-[0.22em] text-[#E0B790]">
-                    More from the journal
-                  </h3>
-                  <span className="text-[11px] text-[#e9e4d4] lg:hidden">
-                    Swipe
-                  </span>
-                </div>
-                {/* Mobile: swipe row. Desktop: grid. */}
-                <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:-mx-12 md:px-12 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0">
-                  {rest.slice(0, 3).map((v, i) => (
-                    <li
-                      key={v.id}
-                      className="w-40 shrink-0 snap-start lg:w-auto lg:max-w-[200px]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setActive(v)}
-                        aria-label={`Play video: ${v.title}`}
-                        className="group block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E0B790]"
-                      >
-                        <Thumb video={v} index={i + 1}>
-                          <span className="absolute inset-0 flex items-center justify-center">
-                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F9F6ED]/90 text-[#06503A] transition-transform group-hover:scale-105">
-                              <PlayIcon className="ml-0.5 h-4 w-4" />
+            {videos.length > 1 && (
+              <div className="mt-10">
+                <p className="mb-2 px-2.5 text-xs text-[#F9F6ED]/50">
+                  All videos ({videos.length})
+                </p>
+                <ul className="-mx-1 max-h-[400px] space-y-0.5 overflow-y-auto px-1 [scrollbar-color:#2f7560_transparent] [scrollbar-width:thin]">
+                  {videos.map((v, i) => {
+                    const selected = i === index;
+                    return (
+                      <li key={v.id}>
+                        <button
+                          type="button"
+                          onClick={() => select(v.id)}
+                          aria-current={selected ? "true" : undefined}
+                          aria-label={`Select video: ${v.title}`}
+                          className={`flex w-full items-center gap-4 rounded-2xl p-2.5 text-left transition-colors hover:bg-[#F9F6ED]/[0.06] ${
+                            selected ? "bg-[#F9F6ED]/10" : ""
+                          } ${FOCUS}`}
+                        >
+                          <span className="relative aspect-[9/16] w-11 shrink-0 overflow-hidden rounded-lg bg-black sm:w-12">
+                            <Poster video={v} index={i} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-['Cormorant_Garamond'] text-[19px] leading-snug">
+                              {v.title}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-[#F9F6ED]/60">
+                              <Meta video={v} />
                             </span>
                           </span>
-                          <span className="absolute bottom-2.5 left-2.5 text-[10px] tracking-[0.14em] text-[#F9F6ED]">
-                            {v.duration}
-                          </span>
-                        </Thumb>
-                        <span className="mt-3 block font-['Cormorant_Garamond'] text-[19px] leading-tight">
-                          {v.title}
-                        </span>
-                        <span className="mt-1 block text-[11px] text-[#e9e4d4]">
-                          {PLATFORM_LABEL[v.platform]}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                          {selected && (
+                            <span className="mr-2 flex shrink-0 items-center gap-2 text-xs text-[#E0B790]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#E0B790]" />
+                              {playing ? "Playing" : "Now"}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
-              </>
+              </div>
             )}
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center">
-          <div className="flex flex-wrap justify-center gap-3">
+        <div className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#F9F6ED]/60">New videos every week.</p>
+          <div className="flex flex-wrap gap-2.5">
             <a
               href={socials.tiktok}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Follow Eauphoria on TikTok (opens in a new tab)"
-              className="group inline-flex min-h-12 items-center gap-2.5 bg-[#E0B790] px-5 py-3 text-[#1c1c1c] shadow-[0_10px_24px_-12px_rgba(224,183,144,0.85)] transition hover:-translate-y-0.5 hover:bg-[#ebc9a6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F9F6ED] active:translate-y-0"
+              className={`inline-flex h-10 items-center gap-2 rounded-full border border-[#F9F6ED]/25 px-5 text-sm transition-colors hover:bg-[#F9F6ED]/10 ${FOCUS}`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-4 shrink-0 fill-current"
-              >
-                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .56.04.82.12V9.01a6.27 6.27 0 0 0-.82-.05A6.34 6.34 0 0 0 3.15 15.3a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.73a8.18 8.18 0 0 0 4.76 1.52V6.84a4.84 4.84 0 0 1-1-.15Z" />
-              </svg>
-              <span className="text-left leading-tight">
-                <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-[#1c1c1c]/70">
-                  Follow us
-                </span>
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.16em]">
-                  TikTok
-                </span>
-              </span>
+              <TikTokIcon />
+              TikTok
             </a>
             <a
               href={socials.instagram}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Follow Eauphoria on Instagram (opens in a new tab)"
-              className="group inline-flex min-h-12 items-center gap-2.5 bg-[#E0B790] px-5 py-3 text-[#1c1c1c] shadow-[0_10px_24px_-12px_rgba(224,183,144,0.85)] transition hover:-translate-y-0.5 hover:bg-[#ebc9a6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F9F6ED] active:translate-y-0"
+              className={`inline-flex h-10 items-center gap-2 rounded-full border border-[#F9F6ED]/25 px-5 text-sm transition-colors hover:bg-[#F9F6ED]/10 ${FOCUS}`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-4 shrink-0 fill-none stroke-current"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle
-                  cx="17.5"
-                  cy="6.5"
-                  r="0.9"
-                  fill="currentColor"
-                  stroke="none"
-                />
-              </svg>
-              <span className="text-left leading-tight">
-                <span className="block text-[9px] font-medium uppercase tracking-[0.18em] text-[#1c1c1c]/70">
-                  Follow us
-                </span>
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.16em]">
-                  Instagram
-                </span>
-              </span>
+              <InstagramIcon />
+              Instagram
             </a>
-          </div>
-
-          <div className="mt-2 w-full max-w-md border-t border-[#2f7560] pt-2 text-center">
-            <p className="text-center text-[13px] text-[#e9e4d4]">
-              Follow along for new videos every week.
-            </p>
           </div>
         </div>
       </div>
-
-      {active && <Player video={active} onClose={() => setActive(null)} />}
     </section>
   );
 }
