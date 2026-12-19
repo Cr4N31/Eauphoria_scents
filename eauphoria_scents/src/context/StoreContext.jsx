@@ -202,24 +202,20 @@ export const DEFAULT_REVIEW_THEMES = [
   },
 ];
 
-export const DEFAULT_REVIEWS = [
-  {
-    id: "tanvisha-gupta",
-    name: "Tanvisha Gupta",
-    avatar: "/images/reviews/tanvisha.jpg",
-    rating: 5,
-    text: "I've tried a lot of fragrances, but this one genuinely stands out. It's subtle, long-lasting, and I keep getting compliments without it ever feeling overpowering.",
-    theme: DEFAULT_REVIEW_THEMES[0],
-  },
-  {
-    id: "tanya-banerjee",
-    name: "Tanya Banerjee",
-    avatar: "/images/reviews/tanya.jpg",
-    rating: 5,
-    text: "The scent feels incredibly well-balanced; fresh at first, then it settles into something warm and memorable. It's become part of my everyday routine.",
-    theme: DEFAULT_REVIEW_THEMES[1],
-  },
-];
+export const DEFAULT_REVIEWS = [];
+
+const DEMO_REVIEW_IDS = new Set(["tanvisha-gupta", "tanya-banerjee"]);
+const DEMO_REVIEW_TEXTS = new Set([
+  "I've tried a lot of fragrances, but this one genuinely stands out. It's subtle, long-lasting, and I keep getting compliments without it ever feeling overpowering.",
+  "The scent feels incredibly well-balanced; fresh at first, then it settles into something warm and memorable. It's become part of my everyday routine.",
+]);
+
+function isDemoReview(review) {
+  return (
+    DEMO_REVIEW_IDS.has(review?.id) ||
+    DEMO_REVIEW_TEXTS.has(String(review?.text || "").trim())
+  );
+}
 
 function slugify(text) {
   return String(text || "")
@@ -382,7 +378,7 @@ export function StoreProvider({ children }) {
     DEFAULT_SHIPPING_DESTINATIONS,
   );
   const [collections, setCollections] = useState(defaultCollections);
-  const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
+  const [reviews, setReviews] = useState([]);
   const [guideVideos, setGuideVideos] = useState([]);
   const [guideVideosReady, setGuideVideosReady] = useState(false);
   const [promoBanner, setPromoBanner] = useState(() => readPromoBannerCache());
@@ -499,19 +495,19 @@ export function StoreProvider({ children }) {
         }
 
         if (!meta.reviewsSeeded) {
-          const revSnap = await getDocs(collection(db, "reviews"));
-          if (revSnap.empty) {
-            const batch = writeBatch(db);
-            DEFAULT_REVIEWS.forEach((item, index) => {
-              batch.set(doc(db, "reviews", item.id), {
-                ...item,
-                sortOrder: index,
-              });
-            });
-            await batch.commit();
-          }
           updates.reviewsSeeded = true;
         }
+
+        const demoSnap = await getDocs(collection(db, "reviews"));
+        const demoBatch = writeBatch(db);
+        let demoCount = 0;
+        demoSnap.docs.forEach((item) => {
+          if (isDemoReview({ id: item.id, ...item.data() })) {
+            demoBatch.delete(item.ref);
+            demoCount += 1;
+          }
+        });
+        if (demoCount) await demoBatch.commit();
 
         if (!meta.promoBannerSeeded) {
           const promoSnap = await getDoc(promoBannerDocRef);
@@ -615,7 +611,9 @@ export function StoreProvider({ children }) {
       collection(db, "reviews"),
       (snapshot) => {
         if (!active) return;
-        const next = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const next = snapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((item) => !isDemoReview(item));
         setReviews(sortByOrderOrDate(next));
         setSyncError("");
       },

@@ -78,6 +78,8 @@ function Reviews() {
   const { reviews } = useStore();
   const scroller = useRef(null);
 
+  if (!reviews.length) return null;
+
   const scrollByPage = (dir) => {
     const el = scroller.current;
     if (!el) return;
