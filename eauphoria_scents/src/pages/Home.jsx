@@ -6,6 +6,7 @@ import FeaturedProducts from "../components/home/FeaturedProducts";
 import PromoBanner from "../components/home/PromoBanner";
 import Reviews from "../components/home/Reviews";
 import FlowSection from "../shared/FlowSection";
+import ScentTalk from "../components/home/ScentTalk";
 function Home() {
   return (
     <main className="bg-[#F9F6ED]">
@@ -27,6 +28,9 @@ function Home() {
       </FlowSection>
       <FlowSection delay={0.16}>
         <FeaturedProducts />
+      </FlowSection>
+      <FlowSection delay={0.16}>
+        <ScentTalk />
       </FlowSection>
       <FlowSection delay={0.2} once>
         <PromoBanner />

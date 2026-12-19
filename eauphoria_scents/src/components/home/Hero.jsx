@@ -1,29 +1,52 @@
+// Desktop (md+): fanned row, centered, tallest card in the middle, 2D tilt per card.
+// Mobile: untouched horizontal snap-scroll, no tilt.
+// w / h are the base desktop sizes in px; --k scales them up on larger screens.
 const CARDS = [
   {
     label: "Oil perfumes",
     src: "/assets/img/oil-perfume-hero.jfif",
     href: "/shop",
+    w: 150,
+    h: 220,
+    r: -6,
   },
   {
     label: "Diffusers",
     src: "/assets/img/diffusers-hero.jfif",
     href: "/shop",
+    w: 170,
+    h: 260,
+    r: -3,
   },
   {
     label: "Humidifiers",
     src: "/assets/img/humidifier-hero.jfif",
     href: "/shop",
+    w: 190,
+    h: 310,
+    r: 0,
   },
-
-  { label: "Perfumes", src: "/assets/img/gift.jpg", href: "/shop" },
-  { label: "Candles", src: "/assets/img/scented-candles.jfif", href: "/shop" },
+  {
+    label: "Perfumes",
+    src: "/assets/img/gift.jpg",
+    href: "/shop",
+    w: 170,
+    h: 260,
+    r: 3,
+  },
+  {
+    label: "Candles",
+    src: "/assets/img/scented-candles.jfif",
+    href: "/shop",
+    w: 150,
+    h: 220,
+    r: 6,
+  },
 ];
-
-const CENTER = (CARDS.length - 1) / 2;
 
 function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-[#F8F0E4]">
+    <section className="relative isolate overflow-hidden bg-[#F9F6ED]">
       {/* Adjust pt-* to match your shortened header */}
       <div className="mx-auto flex max-w-[1500px] flex-col items-center px-6 pb-16 pt-28 text-center md:pt-32">
         {/* Headline + annotation */}
@@ -59,43 +82,36 @@ function Hero() {
         </p>
       </div>
 
-      {/* Tilted card strip, bleeds off both edges */}
+      {/* Card strip: horizontal scroll on mobile, fanned and centered on desktop */}
       <div
         role="region"
         aria-label="Shop scent categories"
         tabIndex={0}
-        className="flex snap-x snap-mandatory justify-start gap-3 overflow-x-auto px-6 pb-3 [perspective:1400px] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:snap-none md:justify-center md:gap-4 md:overflow-visible md:px-0"
+        className="flex snap-x snap-mandatory justify-start gap-3 overflow-x-auto px-6 pb-3 [--k:1] [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:snap-none md:items-center md:justify-center md:gap-[18px] md:overflow-visible md:px-0 md:py-8 lg:[--k:1.2] xl:[--k:1.4]"
         style={{ scrollPaddingInline: "1.5rem" }}
       >
-        {CARDS.map((card, i) => {
-          const offset = i - CENTER; // negative on the left, positive on the right
-          const tilt = offset * 11; // degrees
-          const scale = 1 - Math.abs(offset) * 0.05;
-          const lift = Math.abs(offset) * 14; // outer cards sit a little lower
-
-          return (
-            <a
-              key={card.label}
-              href={card.href}
-              style={{
-                "--ry": `${tilt}deg`,
-                "--s": scale,
-                "--y": `${lift}px`,
-              }}
-              className="group relative aspect-[3/4] w-[72vw] max-w-[340px] shrink-0 snap-center overflow-hidden rounded-3xl bg-[#EADBC6] shadow-[0_20px_40px_-20px_rgba(6,80,58,0.35)] transition-transform duration-500 ease-out [transform:translateY(0)_rotateY(0deg)_scale(1)] md:w-[15vw] md:max-w-[240px] md:[transform:translateY(var(--y))_rotateY(var(--ry))_scale(var(--s))] md:hover:[transform:translateY(-8px)_rotateY(0deg)_scale(1.04)]"
-            >
-              <img
-                src={card.src}
-                alt={card.label}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
-              <span className="absolute bottom-3 left-4 text-[10px] uppercase tracking-[0.22em] text-white/90">
-                {card.label}
-              </span>
-            </a>
-          );
-        })}
+        {CARDS.map((card) => (
+          <a
+            key={card.label}
+            href={card.href}
+            style={{
+              "--w": `${card.w}px`,
+              "--h": `${card.h}px`,
+              "--r": `${card.r}deg`,
+            }}
+            className="group relative aspect-[3/4] w-[72vw] max-w-[340px] shrink-0 snap-center overflow-hidden rounded-[18px] bg-[#EADBC6] shadow-[0_20px_40px_-20px_rgba(6,80,58,0.35)] transition-transform duration-500 ease-out md:aspect-auto md:w-[calc(var(--w)*var(--k))] md:max-w-none md:h-[calc(var(--h)*var(--k))] md:[transform:rotate(var(--r))] md:hover:[transform:translateY(-8px)_rotate(0deg)_scale(1.04)]"
+          >
+            <img
+              src={card.src}
+              alt={card.label}
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/45 to-transparent" />
+            <span className="absolute bottom-3 left-4 text-[10px] uppercase tracking-[0.22em] text-white/90">
+              {card.label}
+            </span>
+          </a>
+        ))}
       </div>
 
       {/* CTA + annotation */}

@@ -22,44 +22,18 @@ function Stars({ rating, className = "" }) {
   );
 }
 
-function Avatar({ src, name }) {
-  const initials = String(name || "")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-
-  return src ? (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      className="h-10 w-10 rounded-full object-cover"
-    />
-  ) : (
-    <span
-      aria-hidden="true"
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-[#06503A]/10 text-xs font-medium text-[#06503A]"
-    >
-      {initials}
-    </span>
-  );
-}
-
-function ArrowButton({ direction, onClick }) {
+function ArrowButton({ direction, onClick, className = "" }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={direction === "prev" ? "Previous reviews" : "Next reviews"}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-[#06503A]/20 text-[#06503A] transition-colors hover:bg-[#06503A] hover:text-[#F8F0E4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06503A]"
+      className={`flex size-11 items-center justify-center rounded-full border border-[#06503A] text-[#06503A] transition-colors hover:bg-[#06503A] hover:text-[#F9F6ED] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#06503A] ${className}`}
     >
       <svg
         aria-hidden="true"
         viewBox="0 0 20 20"
-        className={`h-4 w-4 fill-none stroke-current ${direction === "prev" ? "rotate-180" : ""}`}
+        className={`size-4 fill-none stroke-current ${direction === "prev" ? "rotate-180" : ""}`}
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -67,6 +41,39 @@ function ArrowButton({ direction, onClick }) {
         <path d="M4 10h12M11 5l5 5-5 5" />
       </svg>
     </button>
+  );
+}
+
+// A review can carry a customer screenshot (WhatsApp, DM, Instagram).
+// Without one, it falls back to a text card in the same shape.
+function ProofCard({ review }) {
+  const { name, city, product, text, rating, screenshot } = review;
+  const caption = [name, city, product].filter(Boolean).join(" · ");
+
+  return (
+    <figure className="m-0 shrink-0 basis-[82%] snap-start sm:basis-[calc(50%-12px)] lg:basis-[calc(33.333%-16px)]">
+      {screenshot ? (
+        <div className="aspect-[3/4] overflow-hidden rounded-[20px] bg-[#EFE9DA]">
+          <img
+            src={screenshot}
+            alt={`Message from ${name}${product ? ` about ${product}` : ""}`}
+            loading="lazy"
+            className="size-full object-cover object-top"
+          />
+        </div>
+      ) : (
+        <div className="flex aspect-[3/4] flex-col justify-between rounded-[20px] bg-[#EFE9DA] p-7">
+          {rating ? <Stars rating={rating} /> : <span />}
+          <blockquote className="font-serif text-2xl leading-[1.3] text-[#06503A]">
+            {text}
+          </blockquote>
+        </div>
+      )}
+
+      <figcaption className="mt-3.5 font-sans text-[13px] text-[#5b5a52]">
+        {caption}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -96,20 +103,23 @@ function Reviews() {
   return (
     <section
       aria-labelledby="reviews-heading"
-      className="rounded-t-4xl bg-[#F8F0E4] px-5 py-16 sm:px-10 md:py-24 lg:px-16"
+      className="bg-[#F9F6ED] py-16 md:py-24"
     >
-      <div className="mx-auto max-w-[1240px]">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         {/* Heading and controls */}
         <div className="flex items-end justify-between gap-6">
           <div>
-            <h1
+            <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-[#06503A]">
+              Proof
+            </p>
+            <h2
               id="reviews-heading"
-              className="font-heading text-4xl uppercase font-normal leading-[1.05] tracking-tight text-[#06503A] md:text-5xl"
+              className="mt-3 font-serif text-[clamp(2.25rem,4.4vw,3.5rem)] font-medium leading-[1.05] text-[#06503A]"
             >
-              What clients say about us
-            </h1>
+              What customers send us
+            </h2>
             {average && (
-              <p className="mt-4 flex items-center gap-2.5 font-sans text-sm text-[#06503A]/70">
+              <p className="mt-4 flex items-center gap-2.5 font-sans text-sm text-[#5b5a52]">
                 <Stars rating={Math.round(Number(average))} />
                 {average} from {count} {count === 1 ? "review" : "reviews"}
               </p>
@@ -117,41 +127,26 @@ function Reviews() {
           </div>
 
           <div
-            className={`flex shrink-0 gap-2 ${count <= 2 ? "sm:hidden" : ""}`}
+            className={`flex shrink-0 gap-2 ${count <= 1 ? "hidden" : ""} ${
+              count <= 3 ? "lg:hidden" : ""
+            }`}
           >
             <ArrowButton direction="prev" onClick={() => scrollByPage(-1)} />
             <ArrowButton direction="next" onClick={() => scrollByPage(1)} />
           </div>
         </div>
 
-        {/* Horizontal scroller */}
+        {/* 3 across on desktop, horizontal swipe on mobile */}
         <div
           ref={scroller}
           tabIndex={0}
           role="region"
-          aria-label="Client reviews"
-          className="-mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]/40 sm:-mx-10 sm:gap-5 sm:px-10 lg:mx-0 lg:px-0"
+          aria-label="Customer reviews"
+          className="-mx-5 mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto px-5 pb-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]/40 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0"
           style={{ scrollbarWidth: "none", scrollPaddingInline: "1.25rem" }}
         >
-          {reviews.map((r) => (
-            <figure
-              key={r.id || r.name}
-              className="flex min-h-[280px] shrink-0 basis-[86%] snap-start flex-col justify-between rounded-[28px] bg-white/60 p-7 sm:basis-[calc(50%-10px)] sm:p-9"
-            >
-              <div>
-                <Stars rating={r.rating} />
-                <blockquote className="mt-6 max-w-[34ch] font-heading text-2xl leading-[1.3] text-[#06503A] sm:text-[28px]">
-                  {r.text}
-                </blockquote>
-              </div>
-
-              <figcaption className="mt-8 flex items-center gap-3">
-                <Avatar src={r.avatar} name={r.name} />
-                <span className="font-sans text-sm text-neutral-800">
-                  {r.name}
-                </span>
-              </figcaption>
-            </figure>
+          {reviews.map((review) => (
+            <ProofCard key={review.id || review.name} review={review} />
           ))}
         </div>
       </div>
