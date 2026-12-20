@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { SITE } from "../data/siteInfo";
 
 const heading = "font-['Cormorant_Garamond',serif]";
-const { delivery, returns, routes } = SITE;
+const { delivery, exchange, routes } = SITE;
 
 const FAQS = [
   // Orders
@@ -19,13 +19,14 @@ const FAQS = [
   },
   {
     cat: "Orders",
-    q: "Can I change or cancel my order?",
-    a: "Yes, if it has not been dispatched yet. Contact us as soon as possible. Once it is with the courier it can no longer be cancelled.",
+    q: "Can I cancel my order?",
+    a: "Orders cannot be cancelled once they are placed, because we process them the same day. You can exchange your goods for items of the same value, so please check your order carefully before paying.",
+    link: { to: routes.customerService, label: "Read about exchanges" },
   },
   {
     cat: "Orders",
     q: "How do I track my order?",
-    a: "Use the Track Your Order page with your order details. If the status does not move for a few days, contact us and we will check with the courier.",
+    a: "Use the Track Your Order page with your order details. If the status does not move for a day or two, contact us and we will check with the courier.",
     link: { to: routes.trackOrder, label: "Go to Track Your Order" },
   },
   // Shipping
@@ -37,7 +38,7 @@ const FAQS = [
   {
     cat: "Shipping",
     q: "How long does delivery take?",
-    a: `Orders are processed in ${delivery.processingTime}. Delivery within Lagos takes ${delivery.lagosTime}, and other states take ${delivery.otherStatesTime}.`,
+    a: `Orders are processed ${delivery.processingTime}, and delivery takes ${delivery.deliveryTime}, whether you are in Lagos, Abuja or any other state.`,
   },
   {
     cat: "Shipping",
@@ -53,22 +54,22 @@ const FAQS = [
     q: "What if I miss my delivery?",
     a: "The courier will call you first, so keep your phone on. If delivery fails because of a wrong address or no answer, contact us to rearrange. A re-delivery fee may apply.",
   },
-  // Returns
+  // Exchanges and refunds
   {
-    cat: "Returns",
-    q: "Can I return a fragrance?",
-    a: `Yes, if it is unopened, unused and sealed, and you tell us within ${returns.windowDays} days of delivery. Opened or sprayed bottles cannot be returned unless faulty.`,
-    link: { to: routes.customerService, label: "Read the full returns policy" },
+    cat: "Exchanges",
+    q: "Do you offer refunds?",
+    a: "No. Every order is carefully checked and processed before it is sent out, so we do not offer refunds. You can exchange goods for items of the same value instead.",
+    link: { to: routes.customerService, label: "Read the full policy" },
   },
   {
-    cat: "Returns",
+    cat: "Exchanges",
+    q: "Can I exchange a fragrance?",
+    a: `Yes, you can exchange it for goods of the same value if it is unopened, unused and in its original packaging, and you contact us within ${exchange.windowDays} days of delivery.`,
+  },
+  {
+    cat: "Exchanges",
     q: "My item arrived damaged or wrong. What should I do?",
-    a: `Contact us within ${returns.reportDamageHours} hours of delivery with photos of the product and packaging. We will replace it or refund you.`,
-  },
-  {
-    cat: "Returns",
-    q: "How do refunds work?",
-    a: `Approved refunds go back to your original payment method through Paystack, usually within ${returns.refundDays} after we inspect the returned item.`,
+    a: `Contact us within ${exchange.reportDamageHours} hours of delivery with photos of the product and packaging, and we will arrange a replacement or exchange.`,
   },
   // Payments
   {
@@ -245,7 +246,7 @@ export default function FAQ() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a
               href={SITE.whatsappUrl}
-              className="rounded-full bg-[#E0B790] px-6 py-3 text-sm font-semibold text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F9F6ED]"
+              className="rounded-full bg-[#E0B790] px-6 py-3 text-sm font-semibold text-[#202020] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F9F6ED]"
             >
               Chat on WhatsApp
             </a>

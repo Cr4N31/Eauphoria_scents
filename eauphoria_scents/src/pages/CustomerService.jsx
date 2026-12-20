@@ -7,7 +7,7 @@ import PolicyLayout, {
 } from "../components/legal/PolicyLayout";
 import { SITE } from "../data/siteInfo";
 
-const { delivery, returns, routes } = SITE;
+const { delivery, exchange, routes } = SITE;
 
 const sections = [
   {
@@ -16,22 +16,21 @@ const sections = [
     body: (
       <>
         <P>
-          We are happy to help with orders, deliveries, returns or fragrance
-          advice.
+          Our support team is available {SITE.supportHours}. We are happy to
+          help with orders, deliveries, exchanges or fragrance advice.
         </P>
         <UL>
           <li>
-            Email: <A href={`mailto:${SITE.email}`}>{SITE.email}</A>
-          </li>
-          <li>
-            Phone or WhatsApp:{" "}
+            Phone and WhatsApp:{" "}
             <A href={`tel:${SITE.phoneIntl}`}>{SITE.phone}</A>
           </li>
-          <li>Support hours: {SITE.supportHours}</li>
+          <li>
+            Email: <A href={`mailto:${SITE.email}`}>{SITE.email}</A>
+          </li>
         </UL>
         <P>
-          Please include your order number when you write to us so we can help
-          faster. We aim to reply to emails within one working day.
+          Please include your order number when you contact us so we can help
+          faster. We respond as quickly as we can.
         </P>
       </>
     ),
@@ -46,6 +45,7 @@ const sections = [
           confirmed, you will receive an order confirmation by email.
         </P>
         <P>
+          Every order is carefully checked and processed before it is sent out.
           If you were charged but did not get a confirmation, wait a few
           minutes, check your spam folder, then contact us with your Paystack
           reference and we will sort it out.
@@ -63,9 +63,11 @@ const sections = [
           internationally.
         </P>
         <UL>
-          <li>Order processing: {delivery.processingTime}</li>
-          <li>Lagos delivery: {delivery.lagosTime}</li>
-          <li>Other states: {delivery.otherStatesTime}</li>
+          <li>Orders are processed {delivery.processingTime}.</li>
+          <li>
+            Delivery takes {delivery.deliveryTime}, whether you are in Lagos,
+            Abuja or any other state.
+          </li>
           <li>
             Delivery fees are calculated at checkout based on your location
             {delivery.freeShippingThreshold
@@ -75,11 +77,11 @@ const sections = [
           </li>
         </UL>
         <P>
-          Delivery times are estimates and can be affected by public holidays,
-          weather or courier delays. Please give a complete address and a phone
-          number that will be answered on the day, since couriers will call
-          before delivery. If a delivery fails because of an incorrect address
-          or no answer, we may need to charge a re-delivery fee.
+          Delivery can occasionally be affected by public holidays, weather or
+          courier delays. Please give a complete address and a phone number that
+          will be answered, since couriers will call before delivery. If a
+          delivery fails because of an incorrect address or no answer, we may
+          need to charge a re-delivery fee.
         </P>
       </>
     ),
@@ -91,47 +93,41 @@ const sections = [
       <P>
         Use the <A to={routes.trackOrder}>Track Your Order</A> page with your
         order details to see where your package is. If the status has not
-        changed in a few days, contact us and we will check with the courier.
+        changed in a day or two, contact us and we will check with the courier.
       </P>
     ),
   },
   {
-    id: "returns",
-    title: "Returns and exchanges",
+    id: "cancellations",
+    title: "Cancellations",
+    body: (
+      <P>
+        Orders cannot be cancelled once they are placed, because we process them
+        the same day. Please check your order carefully before you pay. If you
+        change your mind, you can exchange your goods for items of the same
+        value, as explained below.
+      </P>
+    ),
+  },
+  {
+    id: "exchanges",
+    title: "Exchanges",
     body: (
       <>
         <P>
-          Fragrances are personal items, so for hygiene and authenticity reasons
-          we handle returns carefully.
+          Fragrances are personal items, so we handle exchanges carefully. You
+          can exchange goods for items of the same value under these conditions:
         </P>
-        <SubHeading>What we accept</SubHeading>
         <UL>
-          <li>
-            Unopened, unused and sealed items returned within{" "}
-            {returns.windowDays} days of delivery, in their original packaging.
-          </li>
-          <li>
-            Items that arrive damaged, leaking or different from what you
-            ordered.
-          </li>
+          <li>The item is unopened, unused and in its original packaging.</li>
+          <li>You contact us within {exchange.windowDays} days of delivery.</li>
         </UL>
-        <SubHeading>What we cannot accept</SubHeading>
-        <UL>
-          <li>
-            Bottles that have been opened, sprayed or tested, unless faulty.
-          </li>
-          <li>Items without their original packaging or seal.</li>
-          <li>Change of mind after the return window has passed.</li>
-        </UL>
-        <SubHeading>How to start a return</SubHeading>
+        <SubHeading>How to request an exchange</SubHeading>
         <P>
-          Email <A href={`mailto:${SITE.email}`}>{SITE.email}</A> with your
-          order number, the reason for the return and, for damaged or wrong
-          items, clear photos of the product and packaging. We will confirm
-          whether the return is approved and explain how to send the item back.
-          {returns.customerPaysReturnShipping
-            ? " Return shipping costs are paid by the customer, except where the item was faulty, damaged or incorrect."
-            : " We cover return shipping for approved returns."}
+          Message us on WhatsApp at <A href={SITE.whatsappUrl}>{SITE.phone}</A>{" "}
+          or email <A href={`mailto:${SITE.email}`}>{SITE.email}</A> with your
+          order number and the item you would like instead. We will confirm
+          whether the exchange can go ahead and explain the next steps.
         </P>
       </>
     ),
@@ -142,9 +138,9 @@ const sections = [
     body: (
       <P>
         Please check your parcel when it arrives. If something is damaged or not
-        what you ordered, contact us within {returns.reportDamageHours} hours of
-        delivery with photos. We will replace the item or refund you, depending
-        on stock and your preference.
+        what you ordered, contact us within {exchange.reportDamageHours} hours
+        of delivery with clear photos of the product and packaging, and we will
+        arrange a replacement or exchange.
       </P>
     ),
   },
@@ -152,23 +148,18 @@ const sections = [
     id: "refunds",
     title: "Refunds",
     body: (
-      <P>
-        Approved refunds are sent to the original payment method through
-        Paystack. Once we receive and inspect a returned item, refunds are
-        usually completed within {returns.refundDays}. Your bank may take extra
-        time to show the money in your account.
-      </P>
-    ),
-  },
-  {
-    id: "cancellations",
-    title: "Cancelling an order",
-    body: (
-      <P>
-        You can cancel before your order is dispatched by contacting us as soon
-        as possible. Once it has been handed to the courier, it can no longer be
-        cancelled, but you may be able to return it under the rules above.
-      </P>
+      <>
+        <P>
+          We do not offer refunds. Every order is carefully checked and
+          processed before it is sent out, so we make sure you receive exactly
+          what you ordered. If you need a different item, you can exchange for
+          goods of the same value.
+        </P>
+        <P>
+          If you are charged twice or a payment goes through by mistake, contact
+          us straight away and we will put it right.
+        </P>
+      </>
     ),
   },
   {
@@ -189,9 +180,9 @@ const sections = [
       <>
         <P>
           If we get something wrong, tell us. Write to{" "}
-          <A href={`mailto:${SITE.email}`}>{SITE.email}</A> with what happened
-          and what you would like us to do. We will review it and respond as
-          quickly as we can.
+          <A href={`mailto:${SITE.email}`}>{SITE.email}</A> or message us on
+          WhatsApp with what happened and what you would like us to do. We will
+          review it and respond as quickly as we can.
         </P>
         <ContactBlock />
       </>
@@ -203,7 +194,7 @@ export default function CustomerService() {
   return (
     <PolicyLayout
       title="Customer Service Policy"
-      intro="How we handle orders, delivery, returns and refunds, and how to reach us when you need help."
+      intro="How we handle orders, delivery, exchanges and refunds, and how to reach us when you need help."
       sections={sections}
     />
   );

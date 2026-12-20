@@ -51,9 +51,9 @@ export function ContactBlock() {
         Email: <A href={`mailto:${SITE.email}`}>{SITE.email}</A>
       </p>
       <p>
-        Phone: <A href={`tel:${SITE.phoneIntl}`}>{SITE.phone}</A>
+        Phone and WhatsApp: <A href={`tel:${SITE.phoneIntl}`}>{SITE.phone}</A>
       </p>
-      <p>Address: {SITE.address}</p>
+      <p>{SITE.address}</p>
     </div>
   );
 }
