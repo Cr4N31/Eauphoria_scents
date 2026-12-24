@@ -20,10 +20,7 @@ const SLIDE_MS = 300;
 const OFFSET = 120; // how far the card travels, as a % of its own width
 
 const formatPrice = (n) =>
-  `₦${n.toLocaleString("en-NG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  `₦${n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function Collections({ onAddToCart }) {
   const { addItem } = useCart();
@@ -31,9 +28,8 @@ function Collections({ onAddToCart }) {
   const [index, setIndex] = useState(0);
   const [fading, setFading] = useState(false);
 
-  const safeIndex = collections.length
-    ? ((index % collections.length) + collections.length) % collections.length
-    : 0;
+  const count = collections.length;
+  const safeIndex = count ? ((index % count) + count) % count : 0;
 
   const cardRef = useRef(null);
   const outAnim = useRef(null);
@@ -41,28 +37,21 @@ function Collections({ onAddToCart }) {
   const pendingIn = useRef(false);
   const dirRef = useRef(1); // 1 = right arrow, -1 = left arrow
 
-  // dir = 1: current card exits to the right, the new one enters from the left
-  // dir = -1: current card exits to the left, the new one enters from the right
   const goTo = useCallback(
     (next, dir) => {
-      if (collections.length <= 1) return;
-      const target = (next + collections.length) % collections.length;
+      if (count <= 1) return;
+      const target = (next + count) % count;
       if (target === safeIndex || busy.current) return;
-      busy.current = true;
-      dirRef.current = dir;
 
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
+      if (reduceMotion || !cardRef.current) return setIndex(target);
 
-      if (reduceMotion || !cardRef.current) {
-        setIndex(target);
-        busy.current = false;
-        return;
-      }
-
-      setFading(true);
+      busy.current = true;
+      dirRef.current = dir;
       pendingIn.current = true;
+      setFading(true);
 
       const out = cardRef.current.animate(
         [
@@ -74,14 +63,13 @@ function Collections({ onAddToCart }) {
       outAnim.current = out;
       out.onfinish = () => setIndex(target);
     },
-    [collections.length, safeIndex],
+    [count, safeIndex],
   );
 
   // Runs after the new collection renders, before the browser paints it
   useLayoutEffect(() => {
     if (!pendingIn.current || !cardRef.current) return;
     pendingIn.current = false;
-
     outAnim.current?.cancel();
     outAnim.current = null;
     setFading(false);
@@ -93,14 +81,12 @@ function Collections({ onAddToCart }) {
       ],
       { duration: SLIDE_MS, easing: "ease-out" },
     );
-    enter.onfinish = () => {
-      busy.current = false;
-    };
+    enter.onfinish = () => (busy.current = false);
   }, [safeIndex]);
 
   useEffect(() => () => outAnim.current?.cancel(), []);
 
-  if (!collections.length) return null;
+  if (!count) return null;
 
   const item = collections[safeIndex];
   const theme = item.theme;
@@ -110,51 +96,24 @@ function Collections({ onAddToCart }) {
       id="collections"
       aria-roledescription="carousel"
       aria-label="Collections"
-      className="relative top-0 isolate flex min-h-[clamp(30rem,88svh,64rem)] -mt-6 items-center overflow-hidden rounded-t-[50px] py-5 pt-12 transition-colors duration-700 sm:py-14"
+      className="overflow-hidden py-14 transition-colors duration-700 sm:py-16 md:py-24"
       style={{ backgroundColor: theme.background, color: theme.ink }}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") goTo(safeIndex - 1, -1);
         if (e.key === "ArrowRight") goTo(safeIndex + 1, 1);
       }}
     >
-      {/* soft warm glow behind the content */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-0 size-[32rem] rounded-full opacity-20 blur-3xl transition-colors duration-700"
-        style={{ backgroundColor: theme.accent }}
-      />
-
-      <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <header className="relative mx-auto mb-5 max-w-6xl text-center sm:mb-14">
-          <span
-            className="font-script text-5xl font-[600] leading-tight sm:text-7xl"
-            style={{ color: theme.accent }}
-          >
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-10 lg:px-[86px]">
+        <header
+          className="mb-10 text-center md:mb-14"
+          style={{ color: theme.accent }}
+        >
+          <h2 className="font-script text-6xl font-normal leading-none sm:text-8xl">
             Collections
-          </span>
-          <svg
-            viewBox="0 0 240 16"
-            aria-hidden="true"
-            className="mx-auto mt-1 h-4 w-48"
-            style={{ color: theme.accent }}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          >
-            <path d="M4 8 H98 C108 8 110 2 120 2 C130 2 132 8 142 8 H236" />
-            <circle
-              cx="120"
-              cy="13"
-              r="1.2"
-              fill="currentColor"
-              stroke="none"
-            />
-          </svg>
+          </h2>
         </header>
 
-        <div className="relative mx-auto grid w-full items-center gap-5 sm:gap-8 lg:grid-cols-2 lg:gap-12">
-          {/* Post card with arrows */}
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="flex items-center justify-center gap-2 sm:gap-6">
             <ArrowButton
               label="Previous collection"
@@ -165,59 +124,46 @@ function Collections({ onAddToCart }) {
 
             <article
               ref={cardRef}
-              className="w-full max-w-[min(68vw,18rem)] rotate-[3deg] rounded-[1.35rem] bg-white p-3 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.25)] sm:max-w-sm sm:rotate-[8deg] sm:rounded-[2rem] sm:p-4"
+              className="w-full min-w-0 max-w-[340px] rotate-[3deg] bg-white p-3 text-neutral-900 shadow-[0_24px_50px_-20px_rgba(0,0,0,0.35)] sm:p-4"
             >
               <header className="flex items-center gap-3">
                 <img
                   src={item.image}
                   alt=""
-                  className="size-9 rounded-full object-cover ring-2 ring-bg/30 ring-offset-2"
+                  className="size-9 rounded-full object-cover"
                 />
-                <div className="flex-1 leading-tight">
-                  <p className="font-sans text-[11px] font-bold uppercase tracking-wide text-neutral-900">
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="truncate text-xs font-semibold">
                     {item.post.handle}
                   </p>
-                  <p className="font-sans text-[10px] text-neutral-400">
+                  <p className="text-[11px] text-neutral-500">
                     {item.post.date}
                   </p>
                 </div>
-                <MoreHorizontal className="size-5 text-neutral-500" />
+                <MoreHorizontal
+                  aria-hidden="true"
+                  className="size-5 text-neutral-500"
+                />
               </header>
 
-              <img
-                src={item.image}
-                alt={`${item.name} fragrance bottle`}
-                className="mt-3 aspect-[5/4] w-full rounded-xl bg-neutral-200 object-cover sm:mt-4 sm:aspect-[4/5] sm:rounded-2xl"
-              />
+              <div className="mt-3 overflow-hidden rounded-t-full">
+                <img
+                  src={item.image}
+                  alt={`${item.name} fragrance bottle`}
+                  className="aspect-[4/5] w-full bg-neutral-200 object-cover"
+                />
+              </div>
 
-              <div className="mt-3 flex items-center gap-3 text-neutral-900">
+              <div aria-hidden="true" className="mt-3 flex items-center gap-3">
                 <Heart className="size-5 fill-red-600 text-red-600" />
                 <MessageCircle className="size-5" />
                 <Send className="size-5" />
-                <div className="mx-auto flex items-center gap-1 pr-8">
-                  {collections.map((c, i) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-label={`Show ${c.name}`}
-                      aria-current={i === safeIndex}
-                      onClick={() => goTo(i, i > safeIndex ? 1 : -1)}
-                      className={`rounded-full transition-all ${
-                        i === safeIndex
-                          ? "size-1.5 bg-neutral-900"
-                          : "size-1 bg-neutral-300 hover:bg-neutral-400"
-                      }`}
-                    />
-                  ))}
-                </div>
               </div>
 
-              <div className="mt-2 font-sans text-[11px] leading-snug text-neutral-800">
-                <p className="font-bold">{item.post.title}</p>
-                <p className="mt-0.5 font-serif">{item.post.caption}</p>
-                <p className="mt-2 font-serif text-neutral-400">
-                  {item.post.postedOn}
-                </p>
+              <div className="mt-2 text-xs leading-snug">
+                <p className="font-semibold">{item.post.title}</p>
+                <p className="mt-1">{item.post.caption}</p>
+                <p className="mt-2 text-neutral-500">{item.post.postedOn}</p>
               </div>
             </article>
 
@@ -229,46 +175,64 @@ function Collections({ onAddToCart }) {
             </ArrowButton>
           </div>
 
-          {/* Details */}
           <div
-            key={item.id}
             aria-live="polite"
-            style={{
-              transitionDuration: `${SLIDE_MS}ms`,
-            }}
-            className={`mx-auto w-full max-w-2xl transition-opacity ease-out motion-reduce:transition-none ${
+            style={{ transitionDuration: `${SLIDE_MS}ms` }}
+            className={`text-center transition-opacity motion-reduce:transition-none lg:text-left ${
               fading ? "opacity-0" : "opacity-100"
             }`}
           >
-            <p className="font-serif text-sm opacity-70 sm:text-lg">
-              Perfume name
-            </p>
-            <h2 className="mt-1 font-serif text-4xl font-bold leading-none sm:mt-3 sm:text-6xl md:text-[clamp(3rem,8vw,6rem)]">
-              {item.name.toUpperCase()}
-            </h2>
+            <h3 className="font-sans font-medium uppercase leading-tight">
+              <span
+                className="block break-words font-script text-[clamp(3.5rem,8vw,6.5rem)] font-normal normal-case leading-none"
+                style={{ color: theme.accent }}
+              >
+                {item.name}
+              </span>
+              <span className="mt-2 block text-[clamp(1.5rem,3vw,2.5rem)]">
+                is more than a scent
+              </span>
+            </h3>
 
-            <div className="mt-3 max-w-md space-y-2 font-serif text-sm leading-relaxed text-neutral-800 sm:mt-8 sm:space-y-4 sm:text-[15px]">
+            <div className="mx-auto mt-5 max-w-[500px] space-y-3 text-[15px] leading-7 lg:mx-0">
               {item.description.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
               <button
                 type="button"
                 onClick={() => {
                   addItem({ ...item, description: item.description[0] });
                   onAddToCart?.(item);
                 }}
-                className="rounded-full bg-green-800 px-7 py-2.5 font-sans text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+                className="min-h-11 border border-current px-6 text-sm transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 Add to cart
               </button>
-              <span className="rounded-full border border-neutral-300 bg-neutral-200/70 px-6 py-2.5 font-sans text-sm text-neutral-600">
+              <span className="text-base font-semibold">
                 {formatPrice(item.price)}
               </span>
             </div>
           </div>
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          {collections.map((c, i) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-label={`Show ${c.name}`}
+              aria-current={i === safeIndex}
+              onClick={() => goTo(i, i > safeIndex ? 1 : -1)}
+              className="grid size-6 place-items-center"
+            >
+              <span
+                className={`size-2 rounded-full bg-current ${i === safeIndex ? "" : "opacity-30"}`}
+              />
+            </button>
+          ))}
         </div>
       </div>
     </section>
@@ -281,7 +245,7 @@ function ArrowButton({ label, onClick, children }) {
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-9 shrink-0 place-items-center rounded-full bg-neutral-200 text-neutral-500 transition hover:bg-green-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+      className="grid size-10 shrink-0 place-items-center rounded-full border border-current transition-colors hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2"
     >
       {children}
     </button>

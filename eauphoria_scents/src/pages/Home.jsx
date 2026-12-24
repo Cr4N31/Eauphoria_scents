@@ -1,5 +1,5 @@
 import Hero from "../components/home/Hero";
-import Marquee from "../shared/Marquee";
+import About from "../components/home/About";
 import Collections from "../components/home/Collection";
 import CatalogPreview from "../components/home/CatalogPreview";
 import FeaturedProducts from "../components/home/FeaturedProducts";
@@ -7,6 +7,7 @@ import PromoBanner from "../components/home/PromoBanner";
 import Reviews from "../components/home/Reviews";
 import FlowSection from "../shared/FlowSection";
 import ScentTalk from "../components/home/ScentTalk";
+import HelpCta from "../components/home/HelpCTA";
 function Home() {
   return (
     <main className="bg-[#F9F6ED]">
@@ -18,7 +19,7 @@ function Home() {
         <Hero />
       </FlowSection>
       <FlowSection delay={0.04}>
-        <Marquee />
+        <About />
       </FlowSection>
       <FlowSection delay={0.08}>
         <CatalogPreview />
@@ -37,6 +38,9 @@ function Home() {
       </FlowSection>
       <FlowSection delay={0.24}>
         <Reviews />
+      </FlowSection>
+      <FlowSection delay={0.4}>
+        <HelpCta />
       </FlowSection>
     </main>
   );

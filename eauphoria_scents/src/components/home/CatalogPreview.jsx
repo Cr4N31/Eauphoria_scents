@@ -1,115 +1,107 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
 
-// First item is the large 2x2 tile. "Others" now lives in the "All collections" link.
+// [name, slug, image, short line, arch colour]
 const categories = [
-  {
-    name: "Oil perfumes",
-    description: "Concentrated fragrance made to stay close.",
-    href: "/shop?category=oil-perfumes",
-    image: "/assets/img/oilperfumes.webp",
-    tint: "bg-[#E4DCEA]",
-  },
-  {
-    name: "Perfumes",
-    description: "Signature scents for every side of you.",
-    href: "/shop?category=perfumes",
-    image: "/assets/img/perfume.png",
-    tint: "bg-[#EBCFC0]",
-  },
-  {
-    name: "Diffusers",
-    description: "A softer, more welcoming atmosphere for home.",
-    href: "/shop?category=diffusers",
-    image: "/assets/img/diffuser.png",
-    tint: "bg-[#D9D2C0]",
-  },
-  {
-    name: "Humidifiers",
-    description: "Refresh your space with a touch of fragrance.",
-    href: "/shop?category=humidifiers",
-    image: "/assets/img/humidifier.png",
-    tint: "bg-[#D3C3D9]",
-  },
-  {
-    name: "Candles",
-    description: "Warm light and lasting fragrance.",
-    href: "/shop?category=scented-candles",
-    image: "/assets/img/scented_candles.png",
-    tint: "bg-[#EBDDC2]",
-  },
+  [
+    "Oil perfumes",
+    "oil-perfumes",
+    "oilperfumes.webp",
+    "Stays close to the skin",
+    "bg-[#E4DCEA]",
+  ],
+  [
+    "Perfumes",
+    "perfumes",
+    "perfume.png",
+    "A scent for every side of you",
+    "bg-[#EBCFC0]",
+  ],
+  [
+    "Diffusers",
+    "diffusers",
+    "diffuser.png",
+    "A softer, welcoming home",
+    "bg-[#D9D2C0]",
+  ],
+  [
+    "Humidifiers",
+    "humidifiers",
+    "humidifier.png",
+    "Fresh air with a touch of scent",
+    "bg-[#D3C3D9]",
+  ],
+  [
+    "Candles",
+    "scented-candles",
+    "scented_candles.png",
+    "Warm light, lasting fragrance",
+    "bg-[#EBDDC2]",
+  ],
 ];
 
 function CatalogPreview() {
   return (
     <section
       aria-labelledby="catalog-preview-title"
-      className="bg-[#F9F6ED] py-16 md:py-24"
+      className="overflow-hidden bg-cream py-14 text-forest sm:py-16 md:py-24"
     >
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        {/* Heading row */}
-        <div className="mb-9 flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-[#06503A]">
-              Shop by type
-            </p>
-            <h2
-              id="catalog-preview-title"
-              className="mt-3 font-serif text-[clamp(2.25rem,4.4vw,3.5rem)] font-medium leading-[1.05] text-[#06503A]"
-            >
-              Find your format
-            </h2>
-          </div>
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-10 lg:px-[86px]">
+        <div className="mb-10 text-center">
+          <h2
+            id="catalog-preview-title"
+            className="display text-[clamp(1.75rem,3.6vw,2.9rem)]"
+          >
+            Scent, in{" "}
+            <span className="script text-[1.6em] leading-none">every form</span>
+          </h2>
           <Link
             to="/shop"
-            className="font-sans text-sm text-[#06503A] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A]"
+            className="mt-3 inline-block text-sm underline underline-offset-4"
           >
-            All collections →
+            All collections
           </Link>
         </div>
 
-        {/* Bento: 2 cols on mobile, 4 cols x 2 rows on desktop */}
-        <div className="grid auto-rows-[200px] grid-cols-2 gap-4 md:auto-rows-[250px] md:grid-cols-4">
-          {categories.map((category, index) => {
-            const isBig = index === 0;
-
-            return (
+        {/* Swipe on phones, 3 across on tablets, staggered row of 5 on desktop */}
+        <ul className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-3 sm:mx-0 sm:flex-wrap sm:justify-center sm:gap-y-10 sm:overflow-visible sm:px-0 lg:grid lg:grid-cols-5 lg:items-start lg:pb-0">
+          {categories.map(([name, slug, file, line, tint], i) => (
+            <li
+              key={slug}
+              className={`shrink-0 basis-[68%] snap-start sm:basis-[calc(33.333%-11px)] ${
+                i % 2 ? "lg:mt-14" : ""
+              }`}
+            >
               <Link
-                key={category.name}
-                to={category.href}
-                aria-label={`Explore ${category.name}`}
-                className={`group relative block overflow-hidden rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06503A] ${
-                  category.tint
-                } ${isBig ? "col-span-2 row-span-2" : ""}`}
+                to={`/shop?category=${slug}`}
+                className="group block rounded-t-full text-center focus-visible:outline-2 focus-visible:outline-offset-4"
               >
-                <img
-                  src={category.image}
-                  alt=""
-                  loading="lazy"
-                  className={`absolute inset-0 size-full object-contain mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none ${
-                    isBig ? "p-10 pb-20" : "p-5 pb-14"
-                  }`}
-                />
-
-                <span className="absolute bottom-[18px] left-[22px] right-[22px] flex items-center gap-2.5 font-serif text-[#06503A]">
-                  <span className={isBig ? "text-3xl" : "text-2xl"}>
-                    {category.name}
-                  </span>
-                  {isBig ? (
-                    <span className="font-sans text-xs tracking-wide opacity-80">
-                      Made to stay close →
-                    </span>
-                  ) : (
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-4 -translate-x-1 translate-y-1 opacity-0 transition duration-500 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none"
+                <div className="rounded-t-full border border-forest/30 p-2 transition-colors duration-500 group-hover:border-forest">
+                  <div
+                    className={`aspect-[3/4] overflow-hidden rounded-t-full ${tint}`}
+                  >
+                    <img
+                      src={`/assets/img/${file}`}
+                      alt=""
+                      loading="lazy"
+                      className="size-full object-contain px-4 pb-4 pt-10 mix-blend-multiply transition-transform duration-700 group-hover:scale-110 motion-reduce:transition-none"
                     />
-                  )}
+                  </div>
+                </div>
+                <span className="mt-4 flex items-center justify-center gap-1.5 text-lg font-medium">
+                  {name}
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </span>
+                <span className="mt-1 block text-sm text-forest/75">
+                  {line}
                 </span>
               </Link>
-            );
-          })}
-        </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
