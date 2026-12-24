@@ -15,7 +15,7 @@ const shopCategories = [
 // Four links as in the design. Guide and order tracking sit in hover menus.
 const navLinks = [
   { name: "Home", href: "/" },
-  { name: "About", href: "/#about", sub: [{ name: "Guide", href: "/guide" }] },
+  { name: "Guide", href: "/guide" },
   { name: "Shop", href: "/shop", sub: shopCategories },
   {
     name: "Contact",

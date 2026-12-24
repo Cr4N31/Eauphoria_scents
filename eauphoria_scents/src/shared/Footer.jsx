@@ -32,7 +32,7 @@ function Footer() {
   const info = { ...DEFAULT_CONTACT, ...(contact || {}) };
 
   return (
-    <FlowSection as="footer" className="bg-forest text-cream">
+    <FlowSection as="footer" className="bg-deep text-cream">
       <div className="wrap py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <Link

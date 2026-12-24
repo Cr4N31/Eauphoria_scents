@@ -67,7 +67,7 @@ export default function ConsentPanel() {
       role="dialog"
       aria-modal="false"
       aria-labelledby="consent-title"
-      className="fixed inset-x-4 bottom-4 z-50 rounded-2xl bg-[#06503A] p-6 text-[#F9F6ED] shadow-2xl sm:right-auto sm:max-w-md"
+      className="fixed inset-x-4 bottom-4 z-50 rounded-2xl bg-deep p-6 text-cream shadow-2xl sm:right-auto sm:max-w-md"
     >
       <h2 id="consent-title" className={`${heading} text-2xl font-semibold`}>
         Your consent choices
