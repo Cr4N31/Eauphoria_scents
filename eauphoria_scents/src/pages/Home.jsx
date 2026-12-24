@@ -5,7 +5,6 @@ import CatalogPreview from "../components/home/CatalogPreview";
 import FeaturedProducts from "../components/home/FeaturedProducts";
 import PromoBanner from "../components/home/PromoBanner";
 import Reviews from "../components/home/Reviews";
-import FlowSection from "../shared/FlowSection";
 import ScentTalk from "../components/home/ScentTalk";
 import HelpCta from "../components/home/HelpCTA";
 function Home() {
