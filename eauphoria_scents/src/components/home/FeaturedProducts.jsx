@@ -31,11 +31,15 @@ function FeaturedProducts() {
             from the shelves
           </h2>
 
-          <ul className="mx-auto mt-10 grid max-w-[1064px] gap-10 sm:grid-cols-3 sm:gap-5">
+          {/* Swipe on phones, 3-column grid from sm up */}
+          <ul className="mx-auto mt-10 flex max-w-[1064px] snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0">
             {products.slice(0, PRODUCT_COUNT).map((product) => {
               const wished = wishlist.some((i) => i.id === product.id);
               return (
-                <li key={product.id} className="mx-auto w-full max-w-[340px]">
+                <li
+                  key={product.id}
+                  className="w-full max-w-[340px] shrink-0 basis-[75%] snap-start sm:mx-auto"
+                >
                   <div className="relative">
                     <Link to={`/product/${product.id}`} className="group block">
                       <div className="arch aspect-[5/6] bg-leaf">

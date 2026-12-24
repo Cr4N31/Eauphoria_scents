@@ -1,25 +1,46 @@
+import { useRef } from "react";
 import { Link } from "react-router";
 import FlowSection from "../../shared/FlowSection";
+import ScrollThread from "../../shared/ScrollThread";
 
 // Replace the default with your real portrait, or pass <About portrait={url} />
 function About({
   portrait = "/assets/Luxury Niche Perfume Inspired by Ivysaur _ Botanical Green Fragrance Aesthetic _ 1.png",
 }) {
+  const boxRef = useRef(null);
+  const createRef = useRef(null);
+  const storyRef = useRef(null);
+  const presenceRef = useRef(null);
+
   return (
     <section
       aria-labelledby="about-title"
       className="bg-mist py-12 text-forest sm:py-16 md:py-24"
     >
       <FlowSection delay={0.04}>
-        <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-10 lg:px-[86px]">
+        <div
+          ref={boxRef}
+          className="relative isolate mx-auto w-full max-w-[1320px] px-5 sm:px-10 lg:px-[86px]"
+        >
+          <ScrollThread
+            containerRef={boxRef}
+            fromRef={createRef}
+            viaRef={storyRef}
+            toRef={presenceRef}
+          />
           <p className="text-sm">About Eauphoria</p>
           <h2
             id="about-title"
             className="display mx-auto mt-6 max-w-[800px] text-balance text-center text-[clamp(1.75rem,5.5vw,3.6rem)] leading-[1.25]"
           >
-            We <span className="script text-[1.35em] leading-none">Create</span>{" "}
+            We{" "}
+            <span ref={createRef} className="script text-[1.35em] leading-none">
+              Create
+            </span>{" "}
             not just a perfume, but a{" "}
-            <span className="script text-[1.35em] leading-none">Story</span>{" "}
+            <span ref={storyRef} className="script text-[1.35em] leading-none">
+              Story
+            </span>{" "}
             that stays on your skin
           </h2>
 
@@ -41,7 +62,10 @@ function About({
               </p>
               <h3 className="display mx-auto mt-8 max-w-[680px] text-[clamp(1.5rem,3.2vw,2.6rem)] md:mx-0">
                 Eauphoria is about{" "}
-                <span className="script text-[1.35em] leading-none">
+                <span
+                  ref={presenceRef}
+                  className="script text-[1.35em] leading-none"
+                >
                   Presence
                 </span>{" "}
                 and feeling
