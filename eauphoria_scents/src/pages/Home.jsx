@@ -15,33 +15,24 @@ function Home() {
         aria-hidden="true"
         className="pointer-events-none absolute -left-28 -top-28 -z-10 size-[32rem] rounded-full bg-[#06503A]/20 blur-3xl"
       />
-      <FlowSection>
-        <Hero />
-      </FlowSection>
-      <FlowSection delay={0.04}>
-        <About />
-      </FlowSection>
-      <FlowSection delay={0.08}>
-        <CatalogPreview />
-      </FlowSection>
-      <FlowSection delay={0.12}>
-        <Collections />
-      </FlowSection>
-      <FlowSection delay={0.16}>
-        <FeaturedProducts />
-      </FlowSection>
-      <FlowSection delay={0.16}>
-        <ScentTalk />
-      </FlowSection>
-      <FlowSection delay={0.2} once>
-        <PromoBanner />
-      </FlowSection>
-      <FlowSection delay={0.24}>
-        <Reviews />
-      </FlowSection>
-      <FlowSection delay={0.4}>
-        <HelpCta />
-      </FlowSection>
+
+      <Hero />
+
+      <About />
+
+      <CatalogPreview />
+
+      <Collections />
+
+      <FeaturedProducts />
+
+      <ScentTalk />
+
+      <PromoBanner />
+
+      <Reviews />
+
+      <HelpCta />
     </main>
   );
 }

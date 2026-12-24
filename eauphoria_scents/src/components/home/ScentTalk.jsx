@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useStore } from "../../context/StoreContext";
+import FlowSection from "../../shared/FlowSection";
 
 // Home page teaser for /guide. It reads guideVideos from the same useStore()
 // the Guide page uses, so both pages show the same Firestore videos and
@@ -79,39 +80,41 @@ function ScentTalk() {
       aria-labelledby="scent-talk-title"
       className="bg-[#06503A] py-16 md:py-24"
     >
-      <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-[#E0B790]">
-            Scent talk
-          </p>
-          <h2
-            id="scent-talk-title"
-            className="mt-3 font-serif text-[clamp(2.25rem,4.4vw,3.5rem)] font-medium leading-[1.05] text-[#F9F6ED]"
-          >
-            Straight talk on what is worth wearing.
-          </h2>
-          <p className="mb-8 mt-5 max-w-[440px] font-sans text-base leading-relaxed text-[#cfe0d8]">
-            Short videos on how to choose, layer and make a fragrance last, from
-            the person who picks every bottle.
-          </p>
-          <Link
-            to="/guide"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#E0B790] px-7 font-sans text-sm text-[#1d1a16] transition-colors hover:bg-[#d4a77c] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#E0B790]"
-          >
-            Watch the guide →
-          </Link>
-        </div>
+      <FlowSection delay={0.04}>
+        <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-[#E0B790]">
+              Scent talk
+            </p>
+            <h2
+              id="scent-talk-title"
+              className="mt-3 font-serif text-[clamp(2.25rem,4.4vw,3.5rem)] font-medium leading-[1.05] text-[#F9F6ED]"
+            >
+              Straight talk on what is worth wearing.
+            </h2>
+            <p className="mb-8 mt-5 max-w-[440px] font-sans text-base leading-relaxed text-[#cfe0d8]">
+              Short videos on how to choose, layer and make a fragrance last,
+              from the person who picks every bottle.
+            </p>
+            <Link
+              to="/guide"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#E0B790] px-7 font-sans text-sm text-[#1d1a16] transition-colors hover:bg-[#d4a77c] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#E0B790]"
+            >
+              Watch the guide →
+            </Link>
+          </div>
 
-        {/* Swipe on mobile, three staggered reels from sm up */}
-        <div
-          className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0"
-          style={{ scrollbarWidth: "none", scrollPaddingInline: "1.25rem" }}
-        >
-          {picks.map((video, i) => (
-            <Reel key={video.id} video={video} offset={i === 1} />
-          ))}
+          {/* Swipe on mobile, three staggered reels from sm up */}
+          <div
+            className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0"
+            style={{ scrollbarWidth: "none", scrollPaddingInline: "1.25rem" }}
+          >
+            {picks.map((video, i) => (
+              <Reel key={video.id} video={video} offset={i === 1} />
+            ))}
+          </div>
         </div>
-      </div>
+      </FlowSection>
     </section>
   );
 }

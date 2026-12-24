@@ -36,7 +36,7 @@ function FeaturedProducts() {
               <li key={product.id} className="mx-auto w-full max-w-[340px]">
                 <div className="relative">
                   <Link to={`/product/${product.id}`} className="group block">
-                    <div className="arch aspect-[5/6] border-b-[12px] border-cream bg-leaf">
+                    <div className="arch aspect-[5/6] bg-leaf">
                       <img
                         src={product.image}
                         alt={product.name}
